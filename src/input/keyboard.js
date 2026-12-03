@@ -23,6 +23,8 @@ export function createInput(keybinds, aimSurface, hooks = {}) {
   const held = new Set();
   /** @type {'dash' | 'spin' | null} */
   let pendingDodge = null;
+  let pendingSkill = false;
+  let pendingUltimate = false;
   /** Last cursor position relative to the canvas (CSS px); null until the mouse moves. */
   /** @type {{ x: number, y: number } | null} */
   let mouse = null;
@@ -58,7 +60,12 @@ export function createInput(keybinds, aimSurface, hooks = {}) {
       // Space + a direction = dash that way; Space alone = spin.
       const { x, y } = moveVector();
       pendingDodge = x !== 0 || y !== 0 ? 'dash' : 'spin';
-    } else if (hooks.onAction) {
+    } else if (action === 'skill') {
+      pendingSkill = true;
+    } else if (action === 'ultimate') {
+      pendingUltimate = true;
+    }
+    if (action !== 'dodge' && action !== 'skill' && action !== 'ultimate' && hooks.onAction) {
       hooks.onAction(action);
     }
   });
@@ -112,6 +119,10 @@ export function createInput(keybinds, aimSurface, hooks = {}) {
       cmd.brake = isHeld('brake');
       cmd.dodge = pendingDodge;
       pendingDodge = null;
+      cmd.skill = pendingSkill;
+      cmd.ultimate = pendingUltimate;
+      pendingSkill = false;
+      pendingUltimate = false;
       cmd.fire = isHeld('fire');
       cmd.charge = isHeld('charge');
       return cmd;

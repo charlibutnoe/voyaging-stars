@@ -96,6 +96,12 @@ Release when full: **press E** instead of the normal skill to perform **"Breakaw
   elite ultimates are less flashy.
   AI-flown party ships save their ultimate for the player; remote trigger via number + Q (see 03-combat-flight.md).
 
+## Implementation note (M4) [NOTE]
+Built as designed, numbers in `src/data/ships/keith.json -> kit`. Choices made while building:
+- Breakaway Run's "kinetic rounds along the path" = twin slugs fired ahead during the 0.5 s dash.
+- Ultimate cost 125 = the ULT bar's size. Energy also comes from damage dealt (0.05 per point).
+- The brief invulnerability in Breakaway Run and Survivor was kept (ability-granted; dodges still have none).
+
 ## Implementation note (M2) [NOTE, provisional]
 "Hold left click" can't mean both auto-fire and charge. Built as: **hold left click = auto-fire the 4-step chain**,
 **hold right click then release = Rail Lance** (charged shot). Owner to confirm after playing.

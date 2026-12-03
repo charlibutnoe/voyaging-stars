@@ -13,6 +13,7 @@
 
 import { createProjectile } from '../entities.js';
 import { applyBlast } from './damage.js';
+import { getPrimary } from './kit.js';
 
 /**
  * @param {import('../world.js').World} world
@@ -21,7 +22,7 @@ import { applyBlast } from './damage.js';
  * @param {number} dt
  */
 export function updateWeapons(world, ship, cmd, dt) {
-  const primary = ship.data.primary;
+  const primary = getPrimary(ship); // a state (e.g. an ultimate) can swap the chain
   const w = ship.weapon;
   w.cooldown = Math.max(0, w.cooldown - dt);
   if (!primary) return;
@@ -30,7 +31,7 @@ export function updateWeapons(world, ship, cmd, dt) {
   if (w.queue.length > 0) {
     for (const q of w.queue) {
       q.timer -= dt;
-      if (q.timer <= 1e-9) spawnProjectile(world, ship, q.spec, q.offset, 0);
+      if (q.timer <= 1e-9) spawnProjectile(world, ship, q.spec, q.offset, 0, q.volley);
     }
     w.queue = w.queue.filter((q) => q.timer > 1e-9);
   }
@@ -83,6 +84,7 @@ export function fireSpec(world, ship, spec) {
   const w = ship.weapon;
   const count = spec.projectiles ?? 1;
   const stagger = spec.stagger ?? 0;
+  const volley = world.nextId++;
 
   if (spec.blastRadius) {
     applyBlast(world, ship, spec);
@@ -90,15 +92,15 @@ export function fireSpec(world, ship, spec) {
     // Single shot: alternate barrels if the spec has an offset.
     const offset = (spec.barrelOffset ?? 0) * w.barrel;
     if (spec.barrelOffset) w.barrel = -w.barrel;
-    spawnProjectile(world, ship, spec, offset, 0);
+    spawnProjectile(world, ship, spec, offset, 0, volley);
   } else if (spec.spread) {
     // Fan: every projectile leaves the muzzle centre at its own angle.
-    for (let i = 0; i < count; i++) spawnProjectile(world, ship, spec, 0, (i - (count - 1) / 2) * spec.spread);
+    for (let i = 0; i < count; i++) spawnProjectile(world, ship, spec, 0, (i - (count - 1) / 2) * spec.spread, volley);
   } else {
     for (let i = 0; i < count; i++) {
       const offset = (i - (count - 1) / 2) * (spec.spacing ?? 0);
-      if (stagger > 0 && i > 0) w.queue.push({ spec, offset, timer: stagger * i });
-      else spawnProjectile(world, ship, spec, offset, 0);
+      if (stagger > 0 && i > 0) w.queue.push({ spec, offset, timer: stagger * i, volley });
+      else spawnProjectile(world, ship, spec, offset, 0, volley);
     }
   }
 
@@ -122,8 +124,9 @@ export function fireSpec(world, ship, spec) {
  * @param {import('../entities.js').ShotSpec} spec
  * @param {number} offset
  * @param {number} angleOffset
+ * @param {number} volley
  */
-function spawnProjectile(world, ship, spec, offset, angleOffset) {
+function spawnProjectile(world, ship, spec, offset, angleOffset, volley) {
   const muzzle = ship.data.primary?.muzzle ?? 18;
   const inherit = ship.data.primary?.inheritVelocity ?? 0;
   const fx = Math.cos(ship.angle);
@@ -132,6 +135,7 @@ function spawnProjectile(world, ship, spec, offset, angleOffset) {
   const y = ship.y + fy * muzzle + fx * offset;
   const p = createProjectile(`p${world.nextId++}`, ship, spec, x, y, ship.angle + angleOffset);
   p.spawnTick = world.tick;
+  p.volley = volley;
   p.vx += ship.vx * inherit;
   p.vy += ship.vy * inherit;
   world.projectiles.push(p);

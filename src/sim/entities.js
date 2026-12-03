@@ -2,6 +2,7 @@
 // Entity factories. Entities are plain data objects; systems update them.
 
 import { TAU } from '../core/math.js';
+import { createKitState } from './systems/kit.js';
 
 /**
  * Flight stats come from ship data (src/data/.../*.json -> "flight").
@@ -56,6 +57,9 @@ import { TAU } from '../core/math.js';
  * @property {boolean} [heavy]     heavy attack: grazing it is worth more
  * @property {number} [blastRadius] area attack: damages everything of the other team within this radius
  * @property {boolean} [selfDestruct] the ship is destroyed by firing this (Swarm Drone)
+ * @property {number} [forte]      forte pips gained when this shot hits (once per volley)
+ * @property {number} [homing]     turn rate (rad/s) toward the nearest enemy ahead; 0 = straight
+ * @property {number} [homingRange] px within which homing shots find a target
  */
 
 /**
@@ -92,6 +96,7 @@ import { TAU } from '../core/math.js';
  *           near-miss reward: an enemy attack passing within `range` px of the hitbox without hitting
  * @property {{ window: number, energy: number }} [perfectDodge]
  *           dodging within `window` s before an attack would have hit, and it then misses
+ * @property {import('./systems/kit.js').KitData} [kit]  skill, forte, ultimate, passives
  */
 
 const DEFAULT_COMBAT = { hull: 100, shield: 0, shieldRegenDelay: 3, shieldRegenRate: 0 };
@@ -146,9 +151,11 @@ export function createShip(id, shipData, x, y, angle, team) {
       /** next single-shot barrel: 1 or -1 */
       barrel: 1,
       /** staggered projectiles waiting to leave their barrel */
-      /** @type {Array<{ spec: ShotSpec, offset: number, timer: number }>} */
+      /** @type {Array<{ spec: ShotSpec, offset: number, timer: number, volley: number }>} */
       queue: [],
     },
+    /** Skill cooldown, forte pips, running abilities and states (systems/kit.js). */
+    kit: createKitState(),
     /** Free-form state owned by the AI system. */
     /** @type {Record<string, any>} */
     brain: {},
@@ -182,6 +189,14 @@ export function createProjectile(id, owner, spec, x, y, angle) {
     knockback: spec.knockback ?? 0,
     heavy: !!spec.heavy,
     spawnTick: 0,
+    forte: spec.forte ?? 0,
+    /** id of the volley this projectile belongs to (forte counts once per volley) */
+    volley: 0,
+    speed: spec.speed,
+    homing: spec.homing ?? 0,
+    homingRange: spec.homingRange ?? 0,
+    /** @type {string | null} */
+    targetId: null,
     /** ships this projectile came close to, and ships it already gave a graze to */
     /** @type {string[]} */
     nearIds: [],

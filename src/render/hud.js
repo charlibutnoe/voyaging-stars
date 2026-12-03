@@ -1,6 +1,7 @@
 // @ts-check
 // Canvas HUD: health layers (blue barrier / yellow shield / red hull), boost,
-// dodge charges, ultimate energy, speed, enemy count and a controls hint.
+// dodge charges, ultimate energy, speed, enemy count and a controls hint, plus the
+// ability bar (E skill, forte pips, Q ultimate) at the bottom centre.
 
 import { length } from '../core/math.js';
 
@@ -75,7 +76,7 @@ export function drawHud(ctx, width, height, ship, world) {
 
   if (ship.energy.max > 0) {
     // Filled by graze and perfect dodges; the ultimate (M4) will spend it.
-    label(ctx, 'ENERGY', x, y + 98);
+    label(ctx, 'ULT', x, y + 98);
     const full = ship.energy.value >= ship.energy.max;
     bar(ctx, x + 60, y + 94, 150, 7, ship.energy.value / ship.energy.max, full ? '#bff6ff' : '#7fe8ff');
     value(ctx, `${Math.floor(ship.energy.value)}`, x + 216, y + 98);
@@ -87,10 +88,10 @@ export function drawHud(ctx, width, height, ship, world) {
   // Top: title, controls, enemies
   ctx.font = `600 13px ${FONT}`;
   ctx.fillStyle = 'rgba(200, 215, 240, 0.85)';
-  ctx.fillText('M3 · ENEMY ATTACKS, TELEGRAPHS, GRAZE', 24, 26);
+  ctx.fillText("M4 · KEITH'S KIT", 24, 26);
   ctx.font = `12px ${FONT}`;
   ctx.fillStyle = 'rgba(160, 180, 210, 0.7)';
-  ctx.fillText('WASD move · mouse aim · LMB fire · RMB hold+release Rail Lance · Shift boost · X brake · Space(+dir) dodge · N sound · ` tuning', 24, 46);
+  ctx.fillText('WASD move · mouse aim · LMB fire · RMB Rail Lance · E skill · Q ult · Shift boost · X brake · Space dodge · N sound · ` tuning', 24, 46);
 
   /** @type {Record<string, number>} */
   const counts = {};
@@ -102,6 +103,8 @@ export function drawHud(ctx, width, height, ship, world) {
   ctx.fillStyle = list ? '#ff8a7a' : 'rgba(160, 180, 210, 0.7)';
   ctx.fillText(list || 'Enemies incoming…', 24, 68);
 
+  if (ship.data.kit && ship.alive) drawKitBar(ctx, width, height, ship);
+
   if (!ship.alive) {
     ctx.textAlign = 'center';
     ctx.font = `700 22px ${FONT}`;
@@ -111,6 +114,113 @@ export function drawHud(ctx, width, height, ship, world) {
     ctx.fillStyle = '#d6e2f5';
     ctx.fillText('Respawning…', width / 2, height / 2 - 14);
   }
+  ctx.restore();
+}
+
+/**
+ * Ability bar: [E skill] [forte pips] [Q ultimate], plus the ultimate's timer while it runs.
+ * @param {CanvasRenderingContext2D} ctx @param {number} width @param {number} height
+ * @param {import('../sim/entities.js').Ship} ship
+ */
+function drawKitBar(ctx, width, height, ship) {
+  const kit = /** @type {import('../sim/systems/kit.js').KitData} */ (ship.data.kit);
+  const k = ship.kit;
+  const cx = Math.max(width / 2, 470); // stay clear of the health panel on narrow windows
+  const y = height - 70;
+  const forte = kit.forte;
+  const forteFull = !!forte && k.forte >= forte.pips;
+
+  // E: skill, or the forte release when the bar is full.
+  if (kit.skill) {
+    const ready = k.skillCd <= 0;
+    slot(ctx, cx - 150, y, 'E', forteFull ? forte?.ability.name ?? '' : kit.skill.name, ready || forteFull ? 1 : 1 - k.skillCd / kit.skill.cooldown, forteFull ? '#7fe8ff' : '#e8a33d', ready || forteFull);
+    if (!ready && !forteFull) {
+      ctx.font = `700 14px ${FONT}`;
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.fillText(k.skillCd.toFixed(1), cx - 150, y + 1);
+    }
+  }
+
+  // Forte pips.
+  if (forte) {
+    for (let i = 0; i < forte.pips; i++) {
+      const px = cx - 48 + i * 24;
+      const fill = Math.max(0, Math.min(1, k.forte - i));
+      ctx.save();
+      ctx.translate(px, y);
+      ctx.rotate(Math.PI / 4);
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      ctx.fillRect(-7, -7, 14, 14);
+      if (fill > 0) {
+        ctx.globalAlpha = fill;
+        ctx.fillStyle = forteFull ? '#bff6ff' : '#7fe8ff';
+        ctx.fillRect(-7, -7, 14, 14);
+      }
+      ctx.restore();
+    }
+    ctx.font = `600 10px ${FONT}`;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = forteFull ? '#bff6ff' : '#9fb4d9';
+    ctx.fillText(forteFull ? 'FULL: E = ' + forte.ability.name.toUpperCase() : forte.name.toUpperCase(), cx, y + 22);
+  }
+
+  // Q: ultimate.
+  if (kit.ultimate) {
+    const state = k.states.find((s) => s.id === kit.ultimate?.name);
+    const frac = state ? state.timer / state.duration : ship.energy.value / kit.ultimate.cost;
+    const ready = !state && ship.energy.value >= kit.ultimate.cost;
+    slot(ctx, cx + 150, y, 'Q', kit.ultimate.name, frac, state ? '#ffd166' : '#ffb347', ready || !!state);
+    if (state) {
+      ctx.font = `700 14px ${FONT}`;
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.fillText(state.timer.toFixed(1), cx + 150, y + 1);
+    }
+  }
+
+  // Survivor passive: a small marker when it's ready.
+  const survivor = kit.passives?.find((p) => p.type === 'survivor');
+  if (survivor) {
+    ctx.font = `600 10px ${FONT}`;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = k.survivorCd <= 0 ? 'rgba(255,240,200,0.75)' : 'rgba(160,170,190,0.45)';
+    ctx.fillText(k.survivorCd <= 0 ? `${survivor.name.toUpperCase()} READY` : `${survivor.name.toUpperCase()} ${Math.ceil(k.survivorCd)}s`, cx, y + 40);
+  }
+  ctx.textAlign = 'left';
+}
+
+/**
+ * One ability slot: a rounded square that fills up from the bottom.
+ * @param {CanvasRenderingContext2D} ctx @param {number} x @param {number} y
+ * @param {string} key @param {string} name @param {number} frac 0..1 @param {string} color @param {boolean} lit
+ */
+function slot(ctx, x, y, key, name, frac, color, lit) {
+  const s = 44;
+  ctx.save();
+  ctx.fillStyle = 'rgba(8, 12, 24, 0.7)';
+  roundRect(ctx, x - s / 2, y - s / 2, s, s, 8);
+  ctx.fill();
+  ctx.save();
+  roundRect(ctx, x - s / 2, y - s / 2, s, s, 8);
+  ctx.clip();
+  ctx.globalAlpha = lit ? 0.55 : 0.25;
+  ctx.fillStyle = color;
+  const h = s * Math.max(0, Math.min(1, frac));
+  ctx.fillRect(x - s / 2, y + s / 2 - h, s, h);
+  ctx.restore();
+  ctx.strokeStyle = lit ? color : 'rgba(120, 170, 255, 0.25)';
+  ctx.lineWidth = lit ? 2 : 1;
+  roundRect(ctx, x - s / 2, y - s / 2, s, s, 8);
+  ctx.stroke();
+  ctx.font = `700 11px ${FONT}`;
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'left';
+  ctx.fillText(key, x - s / 2 + 4, y - s / 2 + 10);
+  ctx.font = `600 10px ${FONT}`;
+  ctx.textAlign = 'center';
+  ctx.fillStyle = lit ? '#ffffff' : '#9fb4d9';
+  ctx.fillText(name.toUpperCase(), x, y + s / 2 + 12);
   ctx.restore();
 }
 

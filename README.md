@@ -19,12 +19,14 @@ Then open http://localhost:8000.
 | Mouse | Aim (the ship turns toward the cursor) |
 | Left mouse (hold) | Fire Keith's cannon chain |
 | Right mouse (hold, release) | Charge and fire the Rail Lance |
+| E | Skill: Old Guard Salvo (homing missiles). With a full Ace Rhythm bar: Breakaway Run |
+| Q | Ultimate: Analog Override (needs a full ULT bar) |
 | Shift | Boost (uses the meter) |
 | X | Brake |
 | Space + a direction | Dash dodge that way (uses a dodge charge) |
 | Space | Spin dodge: barrel roll that halves your hitbox for a moment |
 | N | Sound on/off |
-| ` (backtick) | Tuning panel: flight numbers, god mode, spawn Raiders / Gunboat / Lancer / Drones |
+| ` (backtick) | Tuning panel: flight numbers, god mode, spawn enemies, fill ULT + forte |
 
 Key bindings are in `src/data/keybinds.json`. Ship flight numbers are in `src/data/ships/keith.json`.
 Impact-feel numbers (hit-stop, camera look-ahead and zoom, screen shake) are in `src/data/feel.json`.

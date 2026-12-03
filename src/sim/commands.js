@@ -15,9 +15,11 @@
  *           'dash' goes in the current move direction.
  * @property {boolean} fire    primary weapon held (auto-fires the chain)
  * @property {boolean} charge  charged-shot button held; the shot fires on release
+ * @property {boolean} skill   one-shot: E pressed this tick (skill, or forte release when full)
+ * @property {boolean} ultimate one-shot: Q pressed this tick
  */
 
 /** @returns {Command} */
 export function idleCommand() {
-  return { moveX: 0, moveY: 0, aim: null, boost: false, brake: false, dodge: null, fire: false, charge: false };
+  return { moveX: 0, moveY: 0, aim: null, boost: false, brake: false, dodge: null, fire: false, charge: false, skill: false, ultimate: false };
 }

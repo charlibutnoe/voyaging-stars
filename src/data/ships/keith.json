@@ -76,7 +76,8 @@
         "radius": 5,
         "kind": "heavySlug",
         "knockback": 180,
-        "recoil": 35
+        "recoil": 35,
+        "forte": 1
       }
     ],
     "charged": {
@@ -87,12 +88,13 @@
       "pierce": 3,
       "kind": "rail",
       "cooldown": 0.3,
-      "recoil": 110
+      "recoil": 110,
+      "forte": 1
     }
   },
   "energy": {
-    "_note": "Ultimate energy. M3: filled by graze and perfect dodges; the ultimate (M4) spends it.",
-    "max": 100
+    "_note": "Ultimate energy. Fills from damage dealt (kit.energy.perDamage), skill casts, graze and perfect dodges; Analog Override costs 125.",
+    "max": 125
   },
   "graze": {
     "_note": "Near miss: an enemy attack passes within range px of the hitbox without hitting. cooldown stops farming.",
@@ -105,5 +107,148 @@
     "_note": "Dash/spin started within window s before an attack would have hit, and it misses: dodge charge back + energy.",
     "window": 0.3,
     "energy": 12
+  },
+  "kit": {
+    "_note": "Keith's kit (docs/ships/01-keith.md). Abilities are timed steps of reusable effects; see src/sim/systems/kit.js for the effect list.",
+    "energy": {
+      "perDamage": 0.05
+    },
+    "skill": {
+      "name": "Old Guard Salvo",
+      "cooldown": 8,
+      "energy": 8,
+      "steps": [
+        {
+          "at": 0,
+          "type": "fire",
+          "shot": {
+            "projectiles": 4,
+            "spread": 0.3,
+            "damage": 18,
+            "speed": 480,
+            "radius": 4,
+            "life": 2.2,
+            "kind": "missile",
+            "homing": 4,
+            "homingRange": 700,
+            "forte": 1
+          }
+        }
+      ]
+    },
+    "forte": {
+      "name": "Ace Rhythm",
+      "pips": 5,
+      "release": "skill",
+      "_note": "+1 pip: heavy slug or Rail Lance hit, a missile salvo landing (once per salvo), a graze (1 s cooldown). Full: E performs Breakaway Run instead of the salvo.",
+      "gain": {
+        "graze": 1,
+        "grazeCooldown": 1
+      },
+      "ability": {
+        "name": "Breakaway Run",
+        "steps": [
+          {
+            "at": 0,
+            "type": "lockControl",
+            "duration": 0.78
+          },
+          {
+            "at": 0,
+            "type": "invulnerable",
+            "duration": 0.5
+          },
+          {
+            "at": 0,
+            "type": "dash",
+            "speed": 760,
+            "duration": 0.5
+          },
+          {
+            "at": 0,
+            "type": "fireRepeat",
+            "interval": 0.06,
+            "duration": 0.45,
+            "shot": {
+              "projectiles": 2,
+              "spacing": 12,
+              "damage": 9,
+              "speed": 1100,
+              "radius": 3,
+              "kind": "slug"
+            }
+          },
+          {
+            "at": 0.5,
+            "type": "flip",
+            "angle": 3.14159,
+            "duration": 0.16
+          },
+          {
+            "at": 0.7,
+            "type": "fire",
+            "shot": "primary.charged"
+          }
+        ]
+      }
+    },
+    "ultimate": {
+      "name": "Analog Override",
+      "cost": 125,
+      "steps": [
+        {
+          "at": 0,
+          "type": "refillDodges"
+        },
+        {
+          "at": 0,
+          "type": "state",
+          "id": "Analog Override",
+          "duration": 10,
+          "mods": {
+            "turnRate": 1.5,
+            "forteGain": 2
+          },
+          "primary": {
+            "chainResetTime": 0.5,
+            "chain": [
+              {
+                "projectiles": 4,
+                "spacing": 7,
+                "stagger": 0.0225,
+                "damage": 8,
+                "speed": 980,
+                "delay": 0.09,
+                "radius": 3,
+                "kind": "slug"
+              }
+            ]
+          },
+          "onExpire": [
+            {
+              "type": "fire",
+              "shot": {
+                "projectiles": 13,
+                "spread": 0.08,
+                "damage": 22,
+                "speed": 950,
+                "radius": 5,
+                "life": 1.0,
+                "kind": "heavySlug",
+                "knockback": 120
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "passives": [
+      {
+        "type": "survivor",
+        "name": "Survivor",
+        "cooldown": 60,
+        "invulnerable": 1.5
+      }
+    ]
   }
 }

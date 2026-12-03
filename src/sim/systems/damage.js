@@ -3,6 +3,7 @@
 // The shield regenerates after a delay without damage; the hull does not.
 
 import { getHitRadius } from './movement.js';
+import { isInvulnerable, onDamageDealt } from './kit.js';
 
 /**
  * @typedef {Object} DamageOptions
@@ -23,7 +24,7 @@ import { getHitRadius } from './movement.js';
  */
 export function applyDamage(ship, amount, opts, events, rules = {}) {
   if (!ship.alive || amount <= 0) return { barrier: 0, shield: 0, hull: 0 };
-  if (rules.invulnerableIds?.has(ship.id)) amount = 0;
+  if (rules.invulnerableIds?.has(ship.id) || isInvulnerable(ship)) amount = 0;
 
   const h = ship.health;
   let rest = amount;
@@ -50,6 +51,15 @@ export function applyDamage(ship, amount, opts, events, rules = {}) {
     events.push({ type: 'shieldBreak', id: ship.id, team: ship.team, x: ship.x, y: ship.y });
   }
   if (h.hull <= 0) {
+    // Passive "Survivor" (Keith): once per cooldown, a killing blow leaves 1 hull instead.
+    const survivor = ship.data.kit?.passives?.find((p) => p.type === 'survivor');
+    if (survivor && ship.kit.survivorCd <= 0) {
+      h.hull = 1;
+      ship.kit.survivorCd = survivor.cooldown;
+      ship.kit.invulnTimer = Math.max(ship.kit.invulnTimer, survivor.invulnerable);
+      events.push({ type: 'survivor', id: ship.id, x: ship.x, y: ship.y, name: survivor.name });
+      return { barrier: toBarrier, shield: toShield, hull: toHull - 1 };
+    }
     ship.alive = false;
     events.push({ type: 'destroyed', id: ship.id, team: ship.team, dataId: ship.dataId, x: ship.x, y: ship.y });
   }
@@ -68,11 +78,12 @@ export function applyBlast(world, source, spec) {
   /** @type {string[]} */
   const hitIds = [];
   for (const ship of world.ships) {
-    if (!ship.alive || ship.team === source.team) continue;
+    if (!ship.alive || ship.team === source.team || isInvulnerable(ship)) continue;
     const d = Math.hypot(ship.x - source.x, ship.y - source.y);
     if (d > radius + getHitRadius(ship)) continue;
     hitIds.push(ship.id);
-    applyDamage(ship, spec.damage, { x: ship.x, y: ship.y, tick: world.tick, sourceId: source.id, kind: spec.kind }, world.events, world.rules);
+    const split = applyDamage(ship, spec.damage, { x: ship.x, y: ship.y, tick: world.tick, sourceId: source.id, kind: spec.kind }, world.events, world.rules);
+    onDamageDealt(world, source, split.barrier + split.shield + split.hull, { forte: spec.forte ?? 0, volley: world.tick });
   }
   world.blasts.push({ ownerId: source.id, team: source.team, x: source.x, y: source.y, radius, heavy: !!spec.heavy, hitIds });
   world.events.push({ type: 'blast', id: source.id, team: source.team, x: source.x, y: source.y, radius });

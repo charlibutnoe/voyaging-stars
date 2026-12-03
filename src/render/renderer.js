@@ -74,6 +74,7 @@ export function createRenderer(canvas, feel) {
   const flashDiscs = [];
   let lastTime = performance.now();
   let frozenFlag = false;
+  let frameDt = 0;
   let time = 0;
 
   function resize() {
@@ -185,6 +186,34 @@ export function createRenderer(canvas, feel) {
         numbers.push({ x: e.x, y: e.y - 30, text: 'PERFECT', life: 0.9, color: '#bff6ff', vy: -30, size: 15 });
         edgeFlash = 1;
         break;
+      case 'ability':
+        if (ship) {
+          const color = e.slot === 'ultimate' ? '#ffd166' : e.slot === 'forte' ? '#7fe8ff' : '#ffe2a0';
+          numbers.push({ x: ship.x, y: ship.y - 34, text: String(e.name).toUpperCase(), life: 1.0, color, vy: -24, size: e.slot === 'skill' ? 12 : 15 });
+          if (e.slot === 'ultimate') {
+            rings.push({ x: ship.x, y: ship.y, r: 20, grow: 600, life: 0.45, max: 0.45, color: '#ffd166', width: 4 });
+            rings.push({ x: ship.x, y: ship.y, r: 10, grow: 300, life: 0.6, max: 0.6, color: '#fff3c4', width: 2 });
+            flashDiscs.push({ x: ship.x, y: ship.y, r: 60, life: 0.15, max: 0.15, color: '255,220,140' });
+            if (isPlayer) shake = addShake(shake, 6, feel.shake);
+          } else if (e.slot === 'forte') {
+            rings.push({ x: ship.x, y: ship.y, r: 16, grow: 200, life: 0.25, max: 0.25, color: '#7fe8ff', width: 3 });
+          }
+        }
+        break;
+      case 'forteFull':
+        if (ship) rings.push({ x: ship.x, y: ship.y, r: 34, grow: -50, life: 0.3, max: 0.3, color: '#bff6ff', width: 2 });
+        break;
+      case 'stateEnd':
+        if (ship) {
+          rings.push({ x: ship.x, y: ship.y, r: 12, grow: 260, life: 0.35, max: 0.35, color: '#ffd166', width: 3 });
+          if (isPlayer) shake = addShake(shake, 7, feel.shake);
+        }
+        break;
+      case 'survivor':
+        numbers.push({ x: e.x, y: e.y - 34, text: String(e.name).toUpperCase(), life: 1.2, color: '#fff3c4', vy: -20, size: 16 });
+        flashDiscs.push({ x: e.x, y: e.y, r: 80, life: 0.2, max: 0.2 });
+        rings.push({ x: e.x, y: e.y, r: 10, grow: 300, life: 0.4, max: 0.4, color: '#ffffff', width: 3 });
+        break;
       case 'chargeReady':
         if (ship) rings.push({ x: ship.x, y: ship.y, r: 26, grow: -40, life: 0.2, max: 0.2, color: '#bfefff', width: 2 });
         break;
@@ -202,7 +231,7 @@ export function createRenderer(canvas, feel) {
     const realDt = Math.min(0.05, (now - lastTime) / 1000);
     lastTime = now;
     frozenFlag = !!state.frozen;
-    const frameDt = frozenFlag ? 0 : realDt;
+    frameDt = frozenFlag ? 0 : realDt;
     time += frameDt;
 
     const player = world.ships.find((s) => s.id === world.playerId);
@@ -280,6 +309,32 @@ export function createRenderer(canvas, feel) {
     else if (ship.dataId === 'lancer') drawLancer(ctx, x, y, angle, fx);
     else if (ship.dataId === 'drone') drawDrone(ctx, x, y, angle, droneBlink(ship));
     else drawShip(ctx, x, y, angle, roll, fx);
+
+    // Ultimate state: golden aura. Invulnerable: a bright shimmering outline.
+    if (ship.kit.states.length > 0) {
+      ctx.save();
+      ctx.globalAlpha = 0.35 + 0.15 * Math.sin(time * 8);
+      ctx.strokeStyle = '#ffd166';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(x, y, ship.flight.bodyRadius + 8 + Math.sin(time * 6) * 1.5, 0, TAU);
+      ctx.stroke();
+      ctx.restore();
+      if (Math.random() < 0.5) particles.push({ x: x + (Math.random() - 0.5) * 20, y: y + (Math.random() - 0.5) * 20, vx: 0, vy: -30, life: 0.4, max: 0.4, size: 2, color: '#ffd166' });
+    }
+    if (ship.kit.invulnTimer > 0) {
+      ctx.save();
+      ctx.globalAlpha = 0.5 + 0.4 * Math.sin(time * 40);
+      ctx.strokeStyle = '#e8fbff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(x, y, ship.flight.bodyRadius + 4, 0, TAU);
+      ctx.stroke();
+      ctx.restore();
+    }
+    if (ship.kit.active.some((a) => a.effect.type === 'dash') && frameDt > 0) {
+      ghosts.push({ x, y, angle, roll: 1, life: 0.25 });
+    }
 
     // White flash on hit.
     const flash = flashes.get(ship.id) ?? 0;
@@ -415,6 +470,19 @@ export function createRenderer(canvas, feel) {
       } else if (p.shotKind === 'slug') {
         ctx.fillStyle = '#fff1c4';
         ctx.fillRect(-8, -1.5, 12, 3);
+      } else if (p.shotKind === 'missile') {
+        // Keith's micro-missile: small body with a flickering exhaust.
+        ctx.fillStyle = `rgba(255,180,90,${0.5 + Math.random() * 0.4})`;
+        ctx.beginPath();
+        ctx.moveTo(-5, -2);
+        ctx.lineTo(-12 - Math.random() * 5, 0);
+        ctx.lineTo(-5, 2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#e8edf5';
+        ctx.fillRect(-5, -1.8, 10, 3.6);
+        ctx.fillStyle = '#e8a33d';
+        ctx.fillRect(3, -1.8, 3, 3.6);
       } else if (p.shotKind === 'lance') {
         // Lancer snipe: a long hot-red needle along the sight line.
         const g = ctx.createLinearGradient(-110, 0, 8, 0);

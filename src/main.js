@@ -65,6 +65,12 @@ async function main() {
       'Spawn Gunboat': () => spawnEnemies(world, 'gunboat', 1),
       'Spawn Lancer': () => spawnEnemies(world, 'lancer', 1),
       'Spawn 5 Drones': () => spawnEnemies(world, 'drone', 5),
+      'Fill ULT + forte': () => {
+        const p = world.ships.find((s) => s.id === world.playerId);
+        if (!p) return;
+        p.energy.value = p.energy.max;
+        p.kit.forte = shipData.kit?.forte?.pips ?? 0;
+      },
       'Toggle auto waves': () => {
         if (world.arena) world.arena.autoWaves = !world.arena.autoWaves;
       },

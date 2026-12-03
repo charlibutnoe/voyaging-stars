@@ -148,6 +148,7 @@ test('arena: dummies spawn, Raiders arrive, the player respawns', () => {
   run(w, cmd(), 60 * 4);
   assert.ok(w.ships.some((s) => s.dataId === 'raider'), 'raiders should arrive after a few seconds');
   const p = getPlayer(w);
+  p.kit.survivorCd = 999; // Survivor already used, so this blow is fatal
   applyDamage(p, 99999, { x: 0, y: 0, tick: w.tick }, w.events);
   assert.equal(p.alive, false);
   run(w, cmd(), 60 * 3);

@@ -5,6 +5,7 @@
 // No invulnerability frames. Dash and spin share recharging charges.
 
 import { clamp, length, wrapAngle } from '../../core/math.js';
+import { getMod } from './kit.js';
 
 /**
  * @param {import('../entities.js').Ship} ship
@@ -21,7 +22,7 @@ export function updateShipMovement(ship, cmd, dt, events) {
   // A locked telegraph (end of a sight-line charge) freezes the facing, so the warning never lies.
   if (cmd.aim !== null && !isAimLocked(ship)) {
     const delta = wrapAngle(cmd.aim - ship.angle);
-    const maxStep = f.turnRate * dt;
+    const maxStep = f.turnRate * getMod(ship, 'turnRate') * dt;
     ship.angle = wrapAngle(ship.angle + clamp(delta, -maxStep, maxStep));
   }
 

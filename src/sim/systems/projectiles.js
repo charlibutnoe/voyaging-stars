@@ -4,6 +4,8 @@
 
 import { applyDamage } from './damage.js';
 import { getHitRadius } from './movement.js';
+import { isInvulnerable, onDamageDealt } from './kit.js';
+import { wrapAngle } from '../../core/math.js';
 
 /**
  * @param {import('../world.js').World} world
@@ -14,6 +16,7 @@ export function updateProjectiles(world, dt) {
     if (!p.alive) continue;
     p.prevX = p.x;
     p.prevY = p.y;
+    if (p.homing > 0) steerHoming(world, p, dt);
     p.x += p.vx * dt;
     p.y += p.vy * dt;
     p.life -= dt;
@@ -33,12 +36,14 @@ export function updateProjectiles(world, dt) {
     if (!p.alive) continue;
 
     for (const ship of world.ships) {
-      if (!ship.alive || ship.team === p.team || p.hitIds.includes(ship.id)) continue;
+      if (!ship.alive || ship.team === p.team || p.hitIds.includes(ship.id) || isInvulnerable(ship)) continue;
       const r = getHitRadius(ship) + p.radius;
       if (!segmentHitsCircle(p.prevX, p.prevY, p.x, p.y, ship.x, ship.y, r)) continue;
 
       p.hitIds.push(ship.id);
-      applyDamage(ship, p.damage, { x: p.x, y: p.y, tick: world.tick, sourceId: p.ownerId, kind: p.shotKind }, world.events, world.rules);
+      const split = applyDamage(ship, p.damage, { x: p.x, y: p.y, tick: world.tick, sourceId: p.ownerId, kind: p.shotKind }, world.events, world.rules);
+      const shooter = world.ships.find((s) => s.id === p.ownerId);
+      if (shooter) onDamageDealt(world, shooter, split.barrier + split.shield + split.hull, p);
       if (p.knockback > 0) {
         const speed = Math.hypot(p.vx, p.vy) || 1;
         ship.vx += (p.vx / speed) * p.knockback;
@@ -52,6 +57,36 @@ export function updateProjectiles(world, dt) {
     }
   }
   // Dead projectiles are removed by tickWorld after the graze check.
+}
+
+/**
+ * Light homing (e.g. Keith's micro-missiles): pick the nearest enemy ahead within range,
+ * then turn the velocity toward it by at most `homing` rad/s, keeping the speed.
+ * @param {import('../world.js').World} world
+ * @param {import('../entities.js').Projectile} p
+ * @param {number} dt
+ */
+function steerHoming(world, p, dt) {
+  let target = p.targetId ? world.ships.find((s) => s.id === p.targetId && s.alive) : undefined;
+  if (!target) {
+    let best = p.homingRange;
+    for (const s of world.ships) {
+      if (!s.alive || s.team === p.team) continue;
+      const d = Math.hypot(s.x - p.x, s.y - p.y);
+      const off = Math.abs(wrapAngle(Math.atan2(s.y - p.y, s.x - p.x) - p.angle));
+      if (d < best && off < 1.1) {
+        best = d;
+        target = s;
+      }
+    }
+    p.targetId = target ? target.id : null;
+  }
+  if (!target) return;
+  const want = Math.atan2(target.y - p.y, target.x - p.x);
+  const turn = Math.max(-p.homing * dt, Math.min(p.homing * dt, wrapAngle(want - p.angle)));
+  p.angle = wrapAngle(p.angle + turn);
+  p.vx = Math.cos(p.angle) * p.speed;
+  p.vy = Math.sin(p.angle) * p.speed;
 }
 
 /**

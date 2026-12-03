@@ -90,6 +90,27 @@ export function createSound() {
         else if (e.kind === 'pellet') tone({ type: 'square', from: 260, to: 140, dur: 0.16, vol: 0.18 });
         else if (e.kind === 'lance') tone({ type: 'sawtooth', from: 1800, to: 200, dur: 0.3, vol: 0.35 });
         break;
+      case 'ability':
+        if (e.slot === 'skill') {
+          for (let i = 0; i < 4; i++) setTimeout(() => tone({ type: 'sawtooth', from: 500 + i * 60, to: 1400, dur: 0.12, vol: 0.12 }), i * 45);
+        } else if (e.slot === 'forte') {
+          noise(0.4, 0.35, 4000);
+          tone({ type: 'sawtooth', from: 200, to: 900, dur: 0.45, vol: 0.25 });
+        } else if (e.slot === 'ultimate') {
+          tone({ type: 'sawtooth', from: 80, to: 640, dur: 0.7, vol: 0.4 });
+          tone({ type: 'square', from: 160, to: 1280, dur: 0.7, vol: 0.15 });
+        }
+        break;
+      case 'forteFull':
+        if (e.id === playerId) tone({ type: 'sine', from: 1320, to: 1980, dur: 0.18, vol: 0.25 });
+        break;
+      case 'stateEnd':
+        noise(0.5, 0.5, 1500);
+        tone({ type: 'square', from: 300, to: 60, dur: 0.4, vol: 0.3 });
+        break;
+      case 'survivor':
+        tone({ type: 'sine', from: 220, to: 880, dur: 0.5, vol: 0.4 });
+        break;
       case 'chargeStart':
         // Telegraph sounds: a rising whine for a sight line, a hum for a fan, beeps for a drone.
         if (e.telegraph === 'sightLine') tone({ type: 'sine', from: 300, to: 1600, dur: 0.9, vol: 0.2 });

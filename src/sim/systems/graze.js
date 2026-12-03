@@ -10,6 +10,7 @@
 import { getHitRadius } from './movement.js';
 import { getTelegraphs } from './telegraphs.js';
 import { segmentHitsCircle } from './projectiles.js';
+import { onGraze } from './kit.js';
 
 /**
  * Call after ships act and before projectiles move: turns this tick's dodges into perfect-dodge
@@ -105,6 +106,7 @@ function grazeProjectiles(world, ship, dt) {
  */
 function award(world, ship, heavy, x, y) {
   const cfg = /** @type {NonNullable<typeof ship.data.graze>} */ (ship.data.graze);
+  onGraze(world, ship); // Keith's forte also fills from grazes (own 1 s cooldown)
   if (ship.graze.cooldown > 0) return;
   ship.graze.cooldown = cfg.cooldown;
   const amount = heavy ? cfg.heavyEnergy : cfg.energy;

@@ -12,6 +12,7 @@ import { updateProjectiles } from './systems/projectiles.js';
 import { updateShields } from './systems/damage.js';
 import { startDodgeWatches, updateGraze } from './systems/graze.js';
 import { runEnemyAI } from './ai/enemyAI.js';
+import { updateKit } from './systems/kit.js';
 import { setupArena, updateArena } from './arena.js';
 
 /**
@@ -121,7 +122,8 @@ export function tickWorld(world, commands, dt) {
     ship.prev.angle = ship.angle;
     if (!ship.alive) continue;
 
-    const cmd = commands[ship.id] ?? (ship.data.ai ? runEnemyAI(world, ship) : idleCommand());
+    const pilot = commands[ship.id] ?? (ship.data.ai ? runEnemyAI(world, ship) : idleCommand());
+    const cmd = updateKit(world, ship, pilot, dt); // abilities may take over the controls
     updateShipMovement(ship, cmd, dt, world.events);
     updateWeapons(world, ship, cmd, dt);
     updateShields(ship, dt);

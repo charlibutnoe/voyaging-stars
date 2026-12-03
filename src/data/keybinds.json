@@ -35,6 +35,12 @@
   "charge": [
     "Mouse2"
   ],
+  "skill": [
+    "KeyE"
+  ],
+  "ultimate": [
+    "KeyQ"
+  ],
   "toggleSound": [
     "KeyN"
   ]

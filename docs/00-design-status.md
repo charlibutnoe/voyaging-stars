@@ -109,6 +109,21 @@ enemy design, then architecture (data schemas, engine-agnostic sim) and the buil
   - Hull hits: red ship flash, red screen edge, red sparks, extra shake; a 40 ms freeze when one hit takes
     20+ hull (Raider bolts only shake, so bursts don't stutter). Numbers in `src/data/feel.json`.
   - Result: a player who doesn't dodge dies about twice as fast (3 Raiders: ~15 s -> ~7.5 s). 57 tests passing.
+- **Difficulty pass verdict [OWNER]:** "feels better now". Go ahead with M4.
+- **M4 done** (awaiting owner playtest): Keith's full kit, built on a data-driven ability system.
+  - Abilities live in `keith.json -> kit` as timed lists of reusable effects (fire, fireRepeat, dash, flip,
+    lockControl, invulnerable, refillDodges, state). Code: `src/sim/systems/kit.js`. Later ships = mostly data.
+  - **E: Old Guard Salvo** — 4 lightly homing micro-missiles (18 dmg each), 8 s cooldown, +8 energy.
+  - **Ace Rhythm (5 pips)** — +1 for a heavy slug or Rail Lance hit, +1 per missile salvo, +1 per graze (1 s cooldown).
+    When full, **E = Breakaway Run**: 0.5 s strafing dash firing ahead (attacks pass through you), a flip-turn,
+    then an automatic Rail Lance back the way you came. Controls are locked for ~0.8 s.
+  - **Q: Analog Override** (125 energy) — 10 s: turn rate x1.5, quad autocannon, dodges refilled, forte fills 2x;
+    ends with a 13-slug broadside in a forward cone. Energy: 0.05 per damage dealt + skill + graze/perfect dodge.
+  - **Survivor** (passive) — once per 60 s a killing blow leaves 1 hull and 1.5 s of safety.
+  - HUD: ability bar (E / forte pips / Q) at the bottom; debug button "Fill ULT + forte". 73 tests passing.
+  - [NOTE] for the owner: Breakaway Run (0.5 s) and Survivor (1.5 s) include brief invulnerability, as written in
+    the approved Keith kit. That is ability-granted, not dodge i-frames (dodges still have none). Set
+    `"invulnerable"` to 0 in `keith.json` if you want none at all.
 
 ## NEXT UP (handoff for a fresh session)
 Reference: the owner's fun AI Studio prototype "Halcyon Drift" is in `halcyon-drift-nov-30-2026-9-14-06-pm/`
@@ -133,7 +148,8 @@ and enemy behaviour. Planned changes, all compatible with the deterministic sim 
 
 Not adopted: Halcyon's overheat system and aim assist (design decisions, not feel fixes).
 After A-C: continue the roadmap with **M3** (Gunboat, Lancer, drones, telegraphs, graze, perfect dodge). **M3 built;**
-after the owner's playtest, next is **M4** (Keith's full kit: E salvo, Forte, ultimate spending the energy).
+**M4 built** (Keith's kit); after the owner's playtest, next is **M5** (party: Carla, 3-ship swap, party AI,
+remote ultimates).
 
 Workflow reminders: owner playtests and approves each step; run `node --test`; commit after each step;
 the owner pushes (`git push`). Dev server: `python3 -m http.server 8000`.

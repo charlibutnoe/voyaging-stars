@@ -77,6 +77,7 @@ export function updateArena(world, dt) {
       h.shield = h.shieldMax;
       h.barrier = 0;
       player.weapon.queue.length = 0;
+      Object.assign(player.kit, { timelines: [], active: [], states: [], invulnTimer: 0 });
       world.events.push({ type: 'respawn', id: player.id });
     }
   }
