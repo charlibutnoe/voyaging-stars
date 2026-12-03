@@ -253,11 +253,13 @@ export function createRenderer(canvas) {
    * @param {number} px @param {number} py
    */
   function drawRadarRing(world, player, px, py) {
+    // Big ring, but never bigger than the window allows.
+    const ringRadius = Math.min(RADAR.ringRadius, Math.min(width, height) * 0.42);
     ctx.save();
     ctx.strokeStyle = 'rgba(220, 235, 255, 0.08)';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.arc(px, py, RADAR.ringRadius, 0, TAU);
+    ctx.arc(px, py, ringRadius, 0, TAU);
     ctx.stroke();
 
     for (const s of world.ships) {
@@ -265,13 +267,13 @@ export function createRenderer(canvas) {
       const dx = s.x - px;
       const dy = s.y - py;
       const dist = Math.hypot(dx, dy);
-      if (dist < RADAR.ringRadius || dist > RADAR.range) continue;
+      if (dist < ringRadius || dist > RADAR.range) continue;
       const a = Math.atan2(dy, dx);
-      const near = 1 - (dist - RADAR.ringRadius) / (RADAR.range - RADAR.ringRadius); // 1 near .. 0 far
+      const near = 1 - (dist - ringRadius) / (RADAR.range - ringRadius); // 1 near .. 0 far
       ctx.globalAlpha = 0.35 + near * 0.65;
       ctx.fillStyle = RADAR.colors[relationOf(s, player)];
       ctx.beginPath();
-      ctx.arc(px + Math.cos(a) * RADAR.ringRadius, py + Math.sin(a) * RADAR.ringRadius, 1.2 + near * 1, 0, TAU);
+      ctx.arc(px + Math.cos(a) * ringRadius, py + Math.sin(a) * ringRadius, 1.2 + near * 1, 0, TAU);
       ctx.fill();
     }
     ctx.restore();
