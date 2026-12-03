@@ -332,3 +332,4 @@ manual-aim units remain viable for everyone. The earlier "Ship turning — DECID
    range, and fire bursts continuously. They are slightly faster than the player's cruise speed but slower than
    boost, so escaping takes a deliberate boost.
 3. Combat still feels rough; the owner has a more fun reference prototype built in Google AI Studio (to be shared as code).
+   Revised: ring radius 95 -> 260 px, fainter line, tiny dots (1.2-2.2 px) so they don't blend with enemy fire.

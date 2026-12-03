@@ -15,7 +15,7 @@ const STAR_LAYERS = [
 ];
 
 const RADAR = {
-  ringRadius: 95,
+  ringRadius: 260,
   range: 3200,
   colors: { enemy: '#ff4d5e', ally: '#5cff8a', neutral: '#ffd23f' },
 };
@@ -254,8 +254,8 @@ export function createRenderer(canvas) {
    */
   function drawRadarRing(world, player, px, py) {
     ctx.save();
-    ctx.strokeStyle = 'rgba(220, 235, 255, 0.13)';
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(220, 235, 255, 0.08)';
+    ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.arc(px, py, RADAR.ringRadius, 0, TAU);
     ctx.stroke();
@@ -271,7 +271,7 @@ export function createRenderer(canvas) {
       ctx.globalAlpha = 0.35 + near * 0.65;
       ctx.fillStyle = RADAR.colors[relationOf(s, player)];
       ctx.beginPath();
-      ctx.arc(px + Math.cos(a) * RADAR.ringRadius, py + Math.sin(a) * RADAR.ringRadius, 2 + near * 2.5, 0, TAU);
+      ctx.arc(px + Math.cos(a) * RADAR.ringRadius, py + Math.sin(a) * RADAR.ringRadius, 1.2 + near * 1, 0, TAU);
       ctx.fill();
     }
     ctx.restore();
