@@ -1,12 +1,14 @@
 // @ts-check
 // Draws the world on a canvas. Reads sim state, never changes it.
 // Visual-only randomness (particles, stars, shake) may use Math.random freely.
+// The camera leads the ship (look-ahead) and zooms out while boosting (see feel.js).
 
 import { TAU, clamp, lerp, lerpAngle } from '../core/math.js';
 import { createRng, hash3 } from '../core/rng.js';
 import { getHitRadius } from '../sim/systems/movement.js';
 import { drawDummy, drawRaider, drawShip } from './sprites.js';
 import { drawHud } from './hud.js';
+import { addShake, createCamera, fadeShake, stepCamera } from './feel.js';
 
 const STAR_LAYERS = [
   { parallax: 0.08, cell: 220, perCell: 3, size: [0.6, 1.2], alpha: 0.45 },
@@ -33,8 +35,11 @@ function relationOf(ship, viewer) {
 // Colours of the damage layers (docs/03-combat-flight.md).
 export const LAYER_COLORS = { barrier: '#4da3ff', shield: '#ffd23f', hull: '#ff4d5e' };
 
-/** @param {HTMLCanvasElement} canvas */
-export function createRenderer(canvas) {
+/**
+ * @param {HTMLCanvasElement} canvas
+ * @param {import('./feel.js').FeelConfig} feel tuning from src/data/feel.json
+ */
+export function createRenderer(canvas, feel) {
   const ctxOrNull = canvas.getContext('2d');
   if (!ctxOrNull) throw new Error('2D canvas not supported');
   const ctx = ctxOrNull;
@@ -52,8 +57,12 @@ export function createRenderer(canvas) {
   /** @type {Map<string, number>} ship id -> seconds of white hit flash left */
   const flashes = new Map();
   let shake = 0;
+  const camera = createCamera(feel.camera);
+  /** Where the player's ship is on screen (CSS px, without shake); used for mouse aim. */
+  const playerScreen = { x: 0, y: 0 };
   let damageVignette = 0;
   let lastTime = performance.now();
+  let frozenFlag = false;
   let time = 0;
 
   function resize() {
@@ -95,15 +104,16 @@ export function createRenderer(canvas) {
         if (ship) ghosts.push({ x: ship.x, y: ship.y, angle: ship.angle, roll: 1, life: 0.25 });
         break;
       case 'bump':
-        shake = Math.min(10, shake + e.strength / 60);
+        if (isPlayer) shake = addShake(shake, e.strength * feel.shake.bumpPerSpeed, feel.shake);
         burst(e.x, e.y, '#c9b8a3', 10, 40, 160, 0.4, 2);
         break;
       case 'shot':
         if (e.kind === 'rail') {
           rings.push({ x: e.x, y: e.y, r: 4, grow: 160, life: 0.18, max: 0.18, color: '#bfefff', width: 2 });
-          if (e.id === world.playerId) shake = Math.min(12, shake + 3);
+          if (isPlayer) shake = addShake(shake, feel.shake.railFire, feel.shake);
         } else if (e.kind === 'heavySlug') {
           burst(e.x, e.y, '#ffe2a0', 4, 60, 140, 0.12, 2);
+          if (isPlayer) shake = addShake(shake, feel.shake.heavyFire, feel.shake);
         }
         break;
       case 'hit': {
@@ -118,10 +128,10 @@ export function createRenderer(canvas) {
           numbers.push({ x: e.x + (Math.random() - 0.5) * 10, y: e.y - 10, text: String(Math.round(e.amount)), life: 0.7, color, vy: -50 });
         }
         if (isPlayer) {
-          shake = Math.min(14, shake + 2 + e.amount / 10);
+          shake = addShake(shake, feel.shake.playerHit + e.amount * feel.shake.playerHitPerDamage, feel.shake);
           damageVignette = Math.min(1, damageVignette + (e.layer === 'hull' ? 0.6 : 0.25));
         } else if (e.kind === 'rail' || e.kind === 'heavySlug') {
-          shake = Math.min(10, shake + 1.5);
+          shake = addShake(shake, feel.shake.heavyHit, feel.shake);
         }
         break;
       }
@@ -130,7 +140,7 @@ export function createRenderer(canvas) {
         burst(e.x, e.y, '#ff5e3a', 16, 30, 180, 0.9, 4);
         burst(e.x, e.y, '#d6e2f5', 10, 100, 400, 0.35, 2);
         rings.push({ x: e.x, y: e.y, r: 8, grow: 260, life: 0.4, max: 0.4, color: '#ffd9a0', width: 3 });
-        shake = Math.min(18, shake + (isPlayer ? 14 : 5));
+        shake = addShake(shake, isPlayer ? feel.shake.playerDestroyed : feel.shake.kill, feel.shake);
         break;
       case 'chargeReady':
         if (ship) rings.push({ x: ship.x, y: ship.y, r: 26, grow: -40, life: 0.2, max: 0.2, color: '#bfefff', width: 2 });
@@ -142,11 +152,14 @@ export function createRenderer(canvas) {
    * @param {import('../sim/world.js').World} world
    * @param {number} alpha interpolation between previous and current tick
    * @param {{ showHitbox: boolean, showVelocity: boolean }} debug
+   * @param {{ frozen?: boolean }} [state] frozen = hit-stop: effects pause too, only the shake jitters
    */
-  function draw(world, alpha, debug) {
+  function draw(world, alpha, debug, state = {}) {
     const now = performance.now();
-    const frameDt = Math.min(0.05, (now - lastTime) / 1000);
+    const realDt = Math.min(0.05, (now - lastTime) / 1000);
     lastTime = now;
+    frozenFlag = !!state.frozen;
+    const frameDt = frozenFlag ? 0 : realDt;
     time += frameDt;
 
     const player = world.ships.find((s) => s.id === world.playerId);
@@ -154,15 +167,23 @@ export function createRenderer(canvas) {
     const px = lerp(player.prev.x, player.x, alpha);
     const py = lerp(player.prev.y, player.y, alpha);
 
-    shake = Math.max(0, shake - frameDt * 30);
+    const bossPresent = world.ships.some((s) => s.alive && s.data.boss);
+    stepCamera(camera, { x: px, y: py, vx: player.vx, vy: player.vy, boosting: player.alive && player.boost.active, bossPresent }, frameDt, feel.camera);
+    const zoom = camera.zoom;
+    playerScreen.x = width / 2 + (px - camera.x) * zoom;
+    playerScreen.y = height / 2 + (py - camera.y) * zoom;
+
+    shake = fadeShake(shake, frameDt, feel.shake);
     damageVignette = Math.max(0, damageVignette - frameDt * 2);
-    const camX = px + (Math.random() - 0.5) * shake;
-    const camY = py + (Math.random() - 0.5) * shake;
+    const camX = camera.x + ((Math.random() * 2 - 1) * shake) / zoom;
+    const camY = camera.y + ((Math.random() * 2 - 1) * shake) / zoom;
 
     drawBackground(camX, camY);
 
     ctx.save();
-    ctx.translate(width / 2 - camX, height / 2 - camY);
+    ctx.translate(width / 2, height / 2);
+    ctx.scale(zoom, zoom);
+    ctx.translate(-camX, -camY);
 
     for (const a of world.asteroids) drawAsteroid(a);
     drawProjectiles(world, alpha);
@@ -188,7 +209,7 @@ export function createRenderer(canvas) {
 
     drawRings(frameDt);
     drawNumbers(frameDt);
-    if (player.alive) drawRadarRing(world, player, px, py);
+    if (player.alive) drawRadarRing(world, player, px, py, zoom);
     ctx.restore();
 
     if (damageVignette > 0) drawVignette();
@@ -212,7 +233,7 @@ export function createRenderer(canvas) {
     // White flash on hit.
     const flash = flashes.get(ship.id) ?? 0;
     if (flash > 0) {
-      flashes.set(ship.id, flash - 1 / 60);
+      flashes.set(ship.id, flash - (frozenFlag ? 0 : 1 / 60));
       ctx.save();
       ctx.globalAlpha = 0.55;
       ctx.fillStyle = '#ffffff';
@@ -251,10 +272,11 @@ export function createRenderer(canvas) {
    * @param {import('../sim/world.js').World} world
    * @param {import('../sim/entities.js').Ship} player
    * @param {number} px @param {number} py
+   * @param {number} zoom world is drawn this much bigger; the ring keeps its on-screen size
    */
-  function drawRadarRing(world, player, px, py) {
+  function drawRadarRing(world, player, px, py, zoom) {
     // Big ring, but never bigger than the window allows.
-    const ringRadius = Math.min(RADAR.ringRadius, Math.min(width, height) * 0.42);
+    const ringRadius = Math.min(RADAR.ringRadius, Math.min(width, height) * 0.42) / zoom;
     ctx.save();
     ctx.strokeStyle = 'rgba(220, 235, 255, 0.08)';
     ctx.lineWidth = 1;
@@ -273,7 +295,7 @@ export function createRenderer(canvas) {
       ctx.globalAlpha = 0.35 + near * 0.65;
       ctx.fillStyle = RADAR.colors[relationOf(s, player)];
       ctx.beginPath();
-      ctx.arc(px + Math.cos(a) * ringRadius, py + Math.sin(a) * ringRadius, 1.2 + near * 1, 0, TAU);
+      ctx.arc(px + Math.cos(a) * ringRadius, py + Math.sin(a) * ringRadius, (1.2 + near * 1) / zoom, 0, TAU);
       ctx.fill();
     }
     ctx.restore();
@@ -523,5 +545,10 @@ export function createRenderer(canvas) {
     ctx.globalAlpha = 1;
   }
 
-  return { draw, onEvent };
+  return {
+    draw,
+    onEvent,
+    /** Player's on-screen position (CSS px) from the last frame, for aiming with the mouse. */
+    getPlayerScreen: () => ({ x: playerScreen.x, y: playerScreen.y }),
+  };
 }

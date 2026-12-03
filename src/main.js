@@ -9,6 +9,7 @@ import { createInput } from './input/keyboard.js';
 import { createRenderer } from './render/renderer.js';
 import { createSound } from './audio/sound.js';
 import { createDebugPanel } from './ui/debug.js';
+import { hitStopFor } from './render/feel.js';
 
 /** @param {string} path */
 async function loadJson(path) {
@@ -18,11 +19,12 @@ async function loadJson(path) {
 }
 
 async function main() {
-  const [shipData, raider, dummy, keybinds] = await Promise.all([
+  const [shipData, raider, dummy, keybinds, feel] = await Promise.all([
     loadJson('src/data/ships/keith.json'),
     loadJson('src/data/enemies/raider.json'),
     loadJson('src/data/enemies/dummy.json'),
     loadJson('src/data/keybinds.json'),
+    loadJson('src/data/feel.json'),
   ]);
   const defaults = { ...shipData.flight };
 
@@ -35,9 +37,16 @@ async function main() {
 
   const bus = createEventBus();
   const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('game'));
-  const renderer = createRenderer(canvas);
+  const renderer = createRenderer(canvas, feel);
   const sound = createSound();
+
+  // Hit-stop: on kills, shield breaks and big hits the game freezes for a few
+  // hundredths of a second. The loop just runs no sim ticks meanwhile (time scale 0),
+  // so the sim stays deterministic. The longest pending stop wins; they don't add up.
+  let hitStop = 0;
+  let lastFrame = performance.now();
   bus.on('*', (e) => {
+    hitStop = Math.max(hitStop, hitStopFor(e, world, feel.hitStop));
     renderer.onEvent(e, world);
     sound.onEvent(e, world.playerId);
   });
@@ -61,6 +70,7 @@ async function main() {
   });
 
   const input = createInput(keybinds, canvas, {
+    getAimOrigin: renderer.getPlayerScreen,
     onAction(action) {
       sound.unlock(); // browsers allow audio only after a click or key press
       if (action === 'toggleDebug') debug.toggle();
@@ -69,19 +79,22 @@ async function main() {
   });
 
   startLoop({
-    getTimeScale: () => options.timeScale,
+    getTimeScale: () => (hitStop > 0 ? 0 : options.timeScale),
     step(dt) {
       tickWorld(world, { [world.playerId]: input.readCommand() }, dt);
     },
     render(alpha) {
+      const now = performance.now();
+      hitStop = Math.max(0, hitStop - Math.min(0.1, (now - lastFrame) / 1000));
+      lastFrame = now;
       for (const e of world.events) bus.emit(e);
       world.events.length = 0;
-      renderer.draw(world, alpha, options);
+      renderer.draw(world, alpha, options, { frozen: hitStop > 0 });
     },
   });
 
   // Exposed for poking at from the browser console while developing.
-  /** @type {any} */ (window).game = { world, options };
+  /** @type {any} */ (window).game = { world, options, feel, renderer, getHitStop: () => hitStop };
 }
 
 main().catch((err) => {

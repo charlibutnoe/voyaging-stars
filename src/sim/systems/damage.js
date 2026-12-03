@@ -44,6 +44,9 @@ export function applyDamage(ship, amount, opts, events, rules = {}) {
     amount: toBarrier + toShield + toHull, layer, kind: opts.kind, sourceId: opts.sourceId,
   });
 
+  if (toShield > 0 && h.shield <= 0) {
+    events.push({ type: 'shieldBreak', id: ship.id, team: ship.team, x: ship.x, y: ship.y });
+  }
   if (h.hull <= 0) {
     ship.alive = false;
     events.push({ type: 'destroyed', id: ship.id, team: ship.team, dataId: ship.dataId, x: ship.x, y: ship.y });

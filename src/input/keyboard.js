@@ -3,21 +3,29 @@
 // src/data/keybinds.json, so they can be changed without touching code.
 //
 // 2D twin-stick scheme: WASD move in screen directions, the mouse cursor aims.
-// The camera keeps the player at the screen centre, so the aim angle is simply
-// the direction from the screen centre to the cursor.
+// The aim angle is the direction from the player's ship on screen to the cursor.
+// The camera leads the ship (look-ahead), so the ship is not always at the screen
+// centre: the renderer reports where it is via hooks.getAimOrigin().
 
 import { idleCommand } from '../sim/commands.js';
 
 /**
  * @param {Record<string, string[] | string>} keybinds
  * @param {HTMLElement} aimSurface element the mouse moves over (the canvas)
- * @param {{ onAction?: (action: string) => void }} [hooks] for non-flight keys (debug toggle, ...)
+ * @param {{
+ *   onAction?: (action: string) => void,
+ *   getAimOrigin?: () => { x: number, y: number },
+ * }} [hooks] onAction: non-flight keys (debug toggle, ...); getAimOrigin: the player's
+ *   on-screen position in CSS px relative to the canvas (default: the canvas centre)
  */
 export function createInput(keybinds, aimSurface, hooks = {}) {
   /** @type {Set<string>} */
   const held = new Set();
   /** @type {'dash' | 'spin' | null} */
   let pendingDodge = null;
+  /** Last cursor position relative to the canvas (CSS px); null until the mouse moves. */
+  /** @type {{ x: number, y: number } | null} */
+  let mouse = null;
   /** @type {number | null} */
   let aimAngle = null;
 
@@ -72,10 +80,17 @@ export function createInput(keybinds, aimSurface, hooks = {}) {
 
   aimSurface.addEventListener('mousemove', (e) => {
     const rect = aimSurface.getBoundingClientRect();
-    const dx = e.clientX - rect.left - rect.width / 2;
-    const dy = e.clientY - rect.top - rect.height / 2;
-    if (dx !== 0 || dy !== 0) aimAngle = Math.atan2(dy, dx);
+    mouse = { x: e.clientX - rect.left, y: e.clientY - rect.top };
   });
+
+  /** Recomputed every tick: the ship moves on screen even when the mouse is still. */
+  function updateAim() {
+    if (!mouse) return;
+    const origin = hooks.getAimOrigin?.() ?? { x: aimSurface.clientWidth / 2, y: aimSurface.clientHeight / 2 };
+    const dx = mouse.x - origin.x;
+    const dy = mouse.y - origin.y;
+    if (dx !== 0 || dy !== 0) aimAngle = Math.atan2(dy, dx);
+  }
 
   function moveVector() {
     return {
@@ -91,6 +106,7 @@ export function createInput(keybinds, aimSurface, hooks = {}) {
       const { x, y } = moveVector();
       cmd.moveX = x;
       cmd.moveY = y;
+      updateAim();
       cmd.aim = aimAngle;
       cmd.boost = isHeld('boost');
       cmd.brake = isHeld('brake');

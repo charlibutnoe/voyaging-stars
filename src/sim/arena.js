@@ -65,6 +65,7 @@ export function updateArena(world, dt) {
       h.hull = h.hullMax;
       h.shield = h.shieldMax;
       h.barrier = 0;
+      player.weapon.queue.length = 0;
       world.events.push({ type: 'respawn', id: player.id });
     }
   }

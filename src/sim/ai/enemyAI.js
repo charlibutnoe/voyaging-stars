@@ -3,7 +3,7 @@
 // weapon systems then run for every ship. Randomness uses world.rng (deterministic).
 
 import { idleCommand } from '../commands.js';
-import { length } from '../../core/math.js';
+import { length, wrapAngle } from '../../core/math.js';
 import { DT } from '../../core/loop.js';
 
 /**
@@ -18,11 +18,19 @@ export function runEnemyAI(world, ship) {
 }
 
 /**
- * Raider: aggressive skirmisher that stays close (revised after the M2 playtest).
- * - Far (beyond leashRange): boost straight back toward the player.
- * - Mid range: make strafing passes on a line just beside the player.
- * - Close (inside orbitRange): circle the player, sliding outward a little.
- * It fires bursts on a cooldown in every state, always aiming with lead.
+ * Raider: aggressive skirmisher that circle-strafes the player (Batch B, after the
+ * Halcyon Drift comparison). Numbers live in raider.json -> "ai".
+ * Movement, by distance to the player:
+ * - beyond leashRange: boost straight back in.
+ * - beyond orbitRange + strafeBand: strafing pass on a line just beside the player.
+ * - strafe band: close in at a slant (approachAngle off the direct line).
+ * - inside orbitRange: circle (orbitAngle off the direct line, nearly sideways).
+ * - inside minRange: circle while sliding outward (escapeAngle) so it doesn't ram.
+ * The circling direction flips every strafeSwitchMin..Max seconds. Raiders steer
+ * away from nearby allies (separation) so a group doesn't stack into one blob.
+ * Attacks: the nose follows the flight path until a burst is ready, then swings
+ * toward the player; it only fires while within fireCone of the player, so a
+ * Raider turning its nose to you is the warning.
  * @param {import('../world.js').World} world
  * @param {import('../entities.js').Ship} ship
  */
@@ -35,68 +43,102 @@ function raider(world, ship) {
 
   if (b.side === undefined) {
     b.side = world.rng.next() < 0.5 ? -1 : 1;
+    b.sideTimer = world.rng.range(ai.strafeSwitchMin, ai.strafeSwitchMax);
     b.burstLeft = 0;
     b.burstCd = world.rng.range(0.2, ai.burstCooldown);
   }
-  if (world.rng.next() < ai.switchSideChance) b.side = -b.side; // be less predictable
+  b.sideTimer -= DT;
+  if (b.sideTimer <= 0) {
+    b.side = -b.side;
+    b.sideTimer = world.rng.range(ai.strafeSwitchMin, ai.strafeSwitchMax);
+  }
 
   const dx = target.x - ship.x;
   const dy = target.y - ship.y;
   const dist = length(dx, dy) || 1;
-  const nx = dx / dist; // unit vector toward the target
-  const ny = dy / dist;
+  const toTarget = Math.atan2(dy, dx);
 
-  // Aim with lead (where the target will be when the shot arrives) plus a little error.
-  const shotSpeed = ship.data.primary?.chain[0]?.speed ?? 500;
-  const t = dist / shotSpeed;
-  const aimX = target.x + target.vx * t - ship.x;
-  const aimY = target.y + target.vy * t - ship.y;
-  cmd.aim = Math.atan2(aimY, aimX) + (world.rng.next() - 0.5) * 2 * ai.aimJitter;
-
-  // Movement.
+  // --- Movement direction.
+  let mx = 0;
+  let my = 0;
   if (dist > ai.leashRange) {
-    cmd.moveX = nx;
-    cmd.moveY = ny;
+    mx = dx / dist;
+    my = dy / dist;
     cmd.boost = true;
-  } else if (dist > ai.orbitRange) {
-    // Strafing pass: aim the flight path at a point beside the target.
-    steer(cmd, ship, target.x - ny * ai.passOffset * b.side, target.y + nx * ai.passOffset * b.side);
+  } else if (dist > ai.orbitRange + ai.strafeBand) {
+    // Strafing pass: head for a point beside the target.
+    const px = target.x - (dy / dist) * ai.passOffset * b.side - ship.x;
+    const py = target.y + (dx / dist) * ai.passOffset * b.side - ship.y;
+    const d = length(px, py) || 1;
+    mx = px / d;
+    my = py / d;
   } else {
-    // Orbit: mostly sideways, a little outward so it doesn't ram.
-    const tx = -ny * b.side;
-    const ty = nx * b.side;
-    const mx = tx * 0.9 - nx * 0.35;
-    const my = ty * 0.9 - ny * 0.35;
-    const m = length(mx, my) || 1;
+    const off = dist > ai.orbitRange ? ai.approachAngle : dist > ai.minRange ? ai.orbitAngle : ai.escapeAngle;
+    const heading = toTarget + off * b.side;
+    mx = Math.cos(heading);
+    my = Math.sin(heading);
+  }
+
+  // --- Separation: steer away from allies that are too close.
+  const sep = separation(world, ship, ai.separationRange);
+  mx += sep.x * ai.separationWeight;
+  my += sep.y * ai.separationWeight;
+  const m = length(mx, my);
+  if (m > 0) {
     cmd.moveX = mx / m;
     cmd.moveY = my / m;
   }
 
-  // Bursts: fire `burstShots` shots, wait `burstCooldown`, repeat. Only within leash range.
-  const step = ship.data.primary?.chain[0];
-  const shotDelay = step?.delay ?? 0.12;
-  if (b.burstLeft > 0) {
+  // --- Aim with lead: where the target will be when the shot arrives. Shots carry part of
+  // the Raider's own velocity, so subtract that from the target's relative motion.
+  const shotSpeed = ship.data.primary?.chain[0]?.speed ?? 500;
+  const inherit = ship.data.primary?.inheritVelocity ?? 0;
+  const t = dist / shotSpeed;
+  const aimX = dx + (target.vx - ship.vx * inherit) * t;
+  const aimY = dy + (target.vy - ship.vy * inherit) * t;
+  const aimAtTarget = Math.atan2(aimY, aimX) + (world.rng.next() - 0.5) * 2 * ai.aimJitter;
+  const facingTarget = Math.abs(wrapAngle(aimAtTarget - ship.angle)) <= ai.fireCone;
+
+  // --- Bursts: when ready (and within leash range), turn to the player; fire `burstShots`
+  // shots, but only while facing them; then wait `burstCooldown` and fly nose-first again.
+  const shotDelay = ship.data.primary?.chain[0]?.delay ?? 0.12;
+  if (b.burstLeft <= 0) {
+    b.burstCd -= DT;
+    if (b.burstCd <= 0 && dist <= ai.leashRange) b.burstLeft = ai.burstShots;
+  }
+  const attacking = b.burstLeft > 0;
+  cmd.aim = attacking ? aimAtTarget : Math.atan2(cmd.moveY || ship.vy, cmd.moveX || ship.vx);
+  if (attacking && facingTarget) {
     cmd.fire = true;
     b.burstLeft -= DT / shotDelay;
     if (b.burstLeft <= 0) b.burstCd = ai.burstCooldown;
-  } else {
-    b.burstCd -= DT;
-    if (b.burstCd <= 0 && dist <= ai.leashRange) b.burstLeft = ai.burstShots;
   }
   return cmd;
 }
 
 /**
- * Set the move direction toward a point.
- * @param {import('../commands.js').Command} cmd
+ * Sum of pushes away from same-team ships closer than `range`, stronger when closer.
+ * @param {import('../world.js').World} world
  * @param {import('../entities.js').Ship} ship
- * @param {number} x @param {number} y
+ * @param {number} range
  */
-function steer(cmd, ship, x, y) {
-  const dx = x - ship.x;
-  const dy = y - ship.y;
-  const d = length(dx, dy);
-  if (d < 1) return;
-  cmd.moveX = dx / d;
-  cmd.moveY = dy / d;
+export function separation(world, ship, range) {
+  let x = 0;
+  let y = 0;
+  for (const other of world.ships) {
+    if (other === ship || !other.alive || other.team !== ship.team) continue;
+    const dx = ship.x - other.x;
+    const dy = ship.y - other.y;
+    const d = length(dx, dy);
+    if (d >= range) continue;
+    if (d < 0.001) {
+      // Exactly on top of each other: split by id order so the result stays deterministic.
+      x += ship.id < other.id ? 1 : -1;
+      continue;
+    }
+    const push = 1 - d / range;
+    x += (dx / d) * push;
+    y += (dy / d) * push;
+  }
+  return { x, y };
 }

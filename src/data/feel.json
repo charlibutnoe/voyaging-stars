@@ -1,0 +1,37 @@
+{
+  "_note": "Presentation tuning (render side only; the sim never reads this, so it can't affect fairness or determinism). Times in seconds, distances in px.",
+  "hitStop": {
+    "_note": "Brief freeze of the whole game on impactful moments. Overlapping stops don't add up; the longest wins, capped at max.",
+    "kill": 0.035,
+    "bossKill": 0.055,
+    "playerDestroyed": 0.055,
+    "shieldBreak": 0.025,
+    "bigHit": 0.03,
+    "bigHitDamage": 40,
+    "max": 0.055
+  },
+  "camera": {
+    "_note": "lookAhead: the camera leads the ship by velocity x this many seconds. follow/zoomFollow: how quickly it catches up (higher = snappier).",
+    "lookAhead": 0.24,
+    "follow": 7.5,
+    "snapDistance": 1500,
+    "zoomNormal": 1,
+    "zoomBoost": 0.93,
+    "zoomBoss": 0.88,
+    "zoomFollow": 3.5
+  },
+  "shake": {
+    "_note": "Shake is a max offset in px. It is capped at max and fades fast: fadeLinear px/s plus fadeExp (per second, proportional).",
+    "max": 12,
+    "fadeLinear": 18,
+    "fadeExp": 9,
+    "playerHit": 2,
+    "playerHitPerDamage": 0.08,
+    "playerDestroyed": 12,
+    "kill": 4,
+    "heavyHit": 1.5,
+    "railFire": 3,
+    "heavyFire": 1.2,
+    "bumpPerSpeed": 0.016
+  }
+}

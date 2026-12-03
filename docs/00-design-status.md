@@ -77,13 +77,20 @@ enemy design, then architecture (data schemas, engine-agnostic sim) and the buil
   respawning target dummies, player respawn, hit flashes, damage numbers, enemy bars, screen shake, synthesized sound (N toggles),
   debug: spawn Raiders, god mode. 25 tests passing.
 - M2 playtest fixes: radar ring (red/green/yellow contacts), aggressive Raiders that stay close.
+- **Batches A + B done** (awaiting owner playtest). A: hit-stop (35 ms kills, 25 ms shield breaks, 30 ms
+  Rail Lance hits; render-side, the sim just runs no ticks), camera look-ahead (velocity x 0.24, smoothed),
+  zoom 0.93 boosting / 0.88 with a boss (`"boss": true` in data), capped fast-fading shake, shots inherit
+  20% (Keith) / 15% (Raider) of ship velocity, recoil on heavy slug and Rail Lance, twin slugs leave
+  left/right barrels in turn, Raider bolts alternate barrels. Feel numbers: `src/data/feel.json`.
+  B: Raiders circle-strafe and flip direction every 1.7-3.4 s, steer apart (separation), fly nose-first
+  and turn their nose to you to attack, firing only within ~50 degrees. 40 tests passing.
 
 ## NEXT UP (handoff for a fresh session)
 Reference: the owner's fun AI Studio prototype "Halcyon Drift" is in `halcyon-drift-nov-30-2026-9-14-06-pm/`
 (git-ignored, read-only reference). A side-chat analysis found our movement is similar; the gap is impact feel
 and enemy behaviour. Planned changes, all compatible with the deterministic sim (hit-stop/camera are render-side):
 
-**Batch A — impact feel (no design change):**
+**Batch A — impact feel (no design change):** DONE
 1. Hit-stop 25-55 ms on kills, shield breaks, big hits.
 2. Camera look-ahead (velocity x 0.24, smoothed).
 3. Dynamic zoom: 0.93 while boosting, 0.88 with a boss present.
@@ -91,7 +98,7 @@ and enemy behaviour. Planned changes, all compatible with the deterministic sim 
 6. Shots inherit 15-25% of the ship's velocity.
 7. Recoil on heavy shots (Rail Lance, heavy slug); alternating left/right barrels.
 
-**Batch B — Raider AI:**
+**Batch B — Raider AI:** DONE
 8. Circle-strafe left/right, switching every 1.7-3.4 s.
 9. Separation so enemies don't stack.
 10. Only fire when roughly facing the player (within ~50 degrees).

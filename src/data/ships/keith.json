@@ -32,9 +32,10 @@
     "shieldRegenRate": 50
   },
   "primary": {
-    "_note": "Relic Autocannon: 4-step chain while left click is held; right click hold+release = Rail Lance.",
+    "_note": "Relic Autocannon: 4-step chain while left click is held; right click hold+release = Rail Lance. Twin slugs leave the left and right barrels in turn (stagger); heavy shots kick the ship back (recoil); shots carry part of the ship's speed (inheritVelocity).",
     "muzzle": 20,
     "chainResetTime": 0.5,
+    "inheritVelocity": 0.2,
     "chain": [
       {
         "projectiles": 2,
@@ -43,7 +44,8 @@
         "speed": 900,
         "delay": 0.11,
         "radius": 3,
-        "kind": "slug"
+        "kind": "slug",
+        "stagger": 0.055
       },
       {
         "projectiles": 2,
@@ -52,7 +54,8 @@
         "speed": 900,
         "delay": 0.11,
         "radius": 3,
-        "kind": "slug"
+        "kind": "slug",
+        "stagger": 0.055
       },
       {
         "projectiles": 2,
@@ -61,7 +64,8 @@
         "speed": 900,
         "delay": 0.11,
         "radius": 3,
-        "kind": "slug"
+        "kind": "slug",
+        "stagger": 0.055
       },
       {
         "projectiles": 1,
@@ -71,7 +75,8 @@
         "delay": 0.24,
         "radius": 5,
         "kind": "heavySlug",
-        "knockback": 180
+        "knockback": 180,
+        "recoil": 35
       }
     ],
     "charged": {
@@ -81,7 +86,8 @@
       "radius": 4,
       "pierce": 3,
       "kind": "rail",
-      "cooldown": 0.3
+      "cooldown": 0.3,
+      "recoil": 110
     }
   }
 }

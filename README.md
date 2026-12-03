@@ -27,6 +27,7 @@ Then open http://localhost:8000.
 | ` (backtick) | Tuning panel: flight numbers, god mode, spawn Raiders |
 
 Key bindings are in `src/data/keybinds.json`. Ship flight numbers are in `src/data/ships/keith.json`.
+Impact-feel numbers (hit-stop, camera look-ahead and zoom, screen shake) are in `src/data/feel.json`.
 
 ## Tests
 ```bash

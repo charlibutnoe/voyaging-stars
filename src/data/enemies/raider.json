@@ -34,6 +34,7 @@
   "primary": {
     "muzzle": 16,
     "chainResetTime": 1,
+    "inheritVelocity": 0.15,
     "chain": [
       {
         "projectiles": 1,
@@ -42,7 +43,8 @@
         "speed": 520,
         "delay": 0.12,
         "radius": 4,
-        "kind": "bolt"
+        "kind": "bolt",
+        "barrelOffset": 6
       }
     ]
   },
@@ -54,6 +56,16 @@
     "burstShots": 4,
     "burstCooldown": 0.7,
     "aimJitter": 0.06,
-    "switchSideChance": 0.004
+    "_note": "Circle-strafes the player, flipping direction every strafeSwitchMin-Max s. Noses along its flight path and turns toward the player to attack; fires only within fireCone (radians) of the player. Steers away from allies closer than separationRange.",
+    "strafeBand": 120,
+    "minRange": 140,
+    "approachAngle": 0.6,
+    "orbitAngle": 1.3,
+    "escapeAngle": 1.9,
+    "strafeSwitchMin": 1.7,
+    "strafeSwitchMax": 3.4,
+    "fireCone": 0.87,
+    "separationRange": 70,
+    "separationWeight": 1.6
   }
 }

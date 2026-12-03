@@ -48,12 +48,16 @@ import { TAU } from '../core/math.js';
  * @property {string} kind         visual/audio kind: slug, heavySlug, rail, bolt
  * @property {number} [knockback]  px/s pushed into the target on hit
  * @property {number} [pierce]     how many targets it can pass through
+ * @property {number} [recoil]     px/s the firing ship is pushed backward
+ * @property {number} [stagger]    seconds between side-by-side projectiles (barrels fire one after another)
+ * @property {number} [barrelOffset] px off-centre; single shots alternate left/right barrels
  */
 
 /**
  * @typedef {Object} PrimaryWeapon
  * @property {number} muzzle          px from ship centre where shots spawn
  * @property {number} chainResetTime  seconds without firing before the chain restarts at step 1
+ * @property {number} [inheritVelocity] fraction of the ship's velocity its shots carry (0.15-0.25 feels right)
  * @property {ShotSpec[]} chain
  * @property {ShotSpec & { chargeTime: number, cooldown: number }} [charged]
  */
@@ -107,7 +111,14 @@ export function createShip(id, shipData, x, y, angle, team) {
       shieldRegenTimer: 0,
       lastHitTick: -1,
     },
-    weapon: { cooldown: 0, chainStep: 0, chainResetTimer: 0, chargeTimer: 0, chargeReadySent: false },
+    weapon: {
+      cooldown: 0, chainStep: 0, chainResetTimer: 0, chargeTimer: 0, chargeReadySent: false,
+      /** next single-shot barrel: 1 or -1 */
+      barrel: 1,
+      /** staggered projectiles waiting to leave their barrel */
+      /** @type {Array<{ spec: ShotSpec, offset: number, timer: number }>} */
+      queue: [],
+    },
     /** Free-form state owned by the AI system. */
     /** @type {Record<string, any>} */
     brain: {},
