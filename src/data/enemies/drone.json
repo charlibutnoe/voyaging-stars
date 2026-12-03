@@ -39,7 +39,7 @@
     "charged": {
       "chargeTime": 0.6,
       "cooldown": 0,
-      "damage": 28,
+      "damage": 32,
       "speed": 0,
       "radius": 0,
       "kind": "blast",

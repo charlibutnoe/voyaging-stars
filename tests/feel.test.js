@@ -21,6 +21,13 @@ test('hit-stop: 25-55 ms on kills, shield breaks and big hits; nothing on small 
   assert.ok(stop({ type: 'destroyed', id: 'player', dataId: 'keith' }) <= feel.hitStop.max);
 });
 
+test('hit-stop when your hull takes a big hit, but not for small hits or shield hits', () => {
+  const big = stop({ type: 'hit', id: 'player', layer: 'hull', amount: 50, kind: 'lance' });
+  assert.ok(big >= 0.025 && big <= 0.055, `big hull hit ${big}`);
+  assert.equal(stop({ type: 'hit', id: 'player', layer: 'hull', amount: 12, kind: 'bolt' }), 0, 'Raider bolts must not stutter the game');
+  assert.equal(stop({ type: 'hit', id: 'player', layer: 'shield', amount: 30, kind: 'blast' }), 0);
+});
+
 test('camera leads the ship by velocity x 0.24, smoothly', () => {
   const cfg = feel.camera;
   const cam = createCamera(cfg);

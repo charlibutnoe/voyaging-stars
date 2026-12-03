@@ -1,13 +1,15 @@
 {
   "_note": "Presentation tuning (render side only; the sim never reads this, so it can't affect fairness or determinism). Times in seconds, distances in px.",
   "hitStop": {
-    "_note": "Brief freeze of the whole game on impactful moments. Overlapping stops don't add up; the longest wins, capped at max.",
+    "_note": "Brief freeze of the whole game on impactful moments. Overlapping stops don't add up; the longest wins, capped at max. playerHullHit: freeze when your hull takes at least playerHullHitDamage in one hit (smaller hits only shake, so bursts don't stutter).",
     "kill": 0.035,
     "bossKill": 0.055,
     "playerDestroyed": 0.055,
     "shieldBreak": 0.025,
     "bigHit": 0.03,
     "bigHitDamage": 40,
+    "playerHullHit": 0.04,
+    "playerHullHitDamage": 20,
     "max": 0.055
   },
   "camera": {
@@ -27,11 +29,18 @@
     "fadeExp": 9,
     "playerHit": 2,
     "playerHitPerDamage": 0.08,
+    "playerHullHitExtra": 3,
     "playerDestroyed": 12,
     "kill": 4,
     "heavyHit": 1.5,
     "railFire": 3,
     "heavyFire": 1.2,
     "bumpPerSpeed": 0.016
+  },
+  "damageFlash": {
+    "_note": "Red screen-edge flash when you are hit (0..1 strength added per hit).",
+    "shield": 0.25,
+    "hull": 0.75,
+    "hullShipFlash": 0.18
   }
 }

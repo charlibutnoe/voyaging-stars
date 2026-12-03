@@ -41,7 +41,7 @@
       "chargeTime": 0.9,
       "cooldown": 0,
       "projectiles": 1,
-      "damage": 45,
+      "damage": 50,
       "speed": 1300,
       "radius": 4,
       "life": 1.0,

@@ -102,6 +102,13 @@ enemy design, then architecture (data schemas, engine-agnostic sim) and the buil
   - Batch C visuals: shield hits light up the side that was hit; kills send a double shockwave ring.
   - Arena: groups rotate (Raiders; Raiders+Gunboat; Drones; Lancer+Raiders; Gunboat+Drones; 2 Lancers+Gunboat).
     Tuning panel can spawn each enemy type. 56 tests passing.
+- **M3 playtest verdict [OWNER]:** "ok, still boring"; getting hit is not punishing enough, and it's way too simple.
+  Owner chose a **difficulty pass only** (the survival-run idea was not taken; arena mode stays in M8):
+  - Betty: hull 300 -> 180, shield 150 -> 100, shield regen 50/s after 3 s -> 20/s after 4 s.
+  - Enemy damage: Raider bolt 10 -> 12, Gunboat pellet 12 -> 14, Lancer lance 45 -> 50, drone blast 28 -> 32.
+  - Hull hits: red ship flash, red screen edge, red sparks, extra shake; a 40 ms freeze when one hit takes
+    20+ hull (Raider bolts only shake, so bursts don't stutter). Numbers in `src/data/feel.json`.
+  - Result: a player who doesn't dodge dies about twice as fast (3 Raiders: ~15 s -> ~7.5 s). 57 tests passing.
 
 ## NEXT UP (handoff for a fresh session)
 Reference: the owner's fun AI Studio prototype "Halcyon Drift" is in `halcyon-drift-nov-30-2026-9-14-06-pm/`

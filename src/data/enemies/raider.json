@@ -39,7 +39,7 @@
       {
         "projectiles": 1,
         "spacing": 0,
-        "damage": 10,
+        "damage": 12,
         "speed": 520,
         "delay": 0.12,
         "radius": 4,

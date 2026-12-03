@@ -26,10 +26,10 @@
     "bodyRadius": 15
   },
   "combat": {
-    "hull": 300,
-    "shield": 150,
-    "shieldRegenDelay": 3,
-    "shieldRegenRate": 50
+    "hull": 180,
+    "shield": 100,
+    "shieldRegenDelay": 4,
+    "shieldRegenRate": 20
   },
   "primary": {
     "_note": "Relic Autocannon: 4-step chain while left click is held; right click hold+release = Rail Lance. Twin slugs leave the left and right barrels in turn (stagger); heavy shots kick the ship back (recoil); shots carry part of the ship's speed (inheritVelocity).",

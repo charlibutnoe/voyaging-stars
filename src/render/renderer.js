@@ -60,6 +60,9 @@ export function createRenderer(canvas, feel) {
   const shieldArcs = [];
   /** @type {Map<string, number>} ship id -> seconds of white hit flash left */
   const flashes = new Map();
+  /** ship ids whose current flash is a hull hit (drawn red instead of white) */
+  /** @type {Map<string, number>} */
+  const hullHits = new Map();
   let shake = 0;
   const camera = createCamera(feel.camera);
   /** Where the player's ship is on screen (CSS px, without shake); used for mouse aim. */
@@ -134,13 +137,16 @@ export function createRenderer(canvas, feel) {
         } else {
           burst(e.x, e.y, '#ffb36b', 6, 60, 200, 0.25, 2);
         }
-        flashes.set(e.id, 0.08);
+        flashes.set(e.id, isPlayer && e.layer === 'hull' ? feel.damageFlash.hullShipFlash : 0.08);
+        if (isPlayer && e.layer === 'hull') hullHits.set(e.id, feel.damageFlash.hullShipFlash);
         if (e.amount > 0) {
           numbers.push({ x: e.x + (Math.random() - 0.5) * 10, y: e.y - 10, text: String(Math.round(e.amount)), life: 0.7, color, vy: -50 });
         }
         if (isPlayer) {
-          shake = addShake(shake, feel.shake.playerHit + e.amount * feel.shake.playerHitPerDamage, feel.shake);
-          damageVignette = Math.min(1, damageVignette + (e.layer === 'hull' ? 0.6 : 0.25));
+          const hullHit = e.layer === 'hull';
+          shake = addShake(shake, feel.shake.playerHit + e.amount * feel.shake.playerHitPerDamage + (hullHit ? feel.shake.playerHullHitExtra : 0), feel.shake);
+          damageVignette = Math.min(1, damageVignette + (hullHit ? feel.damageFlash.hull : feel.damageFlash.shield));
+          if (hullHit) burst(e.x, e.y, '#ff4d5e', 10, 80, 260, 0.35, 2.5);
         } else if (e.kind === 'rail' || e.kind === 'heavySlug') {
           shake = addShake(shake, feel.shake.heavyHit, feel.shake);
         }
@@ -279,9 +285,11 @@ export function createRenderer(canvas, feel) {
     const flash = flashes.get(ship.id) ?? 0;
     if (flash > 0) {
       flashes.set(ship.id, flash - (frozenFlag ? 0 : 1 / 60));
+      const red = (hullHits.get(ship.id) ?? 0) > 0;
+      if (red) hullHits.set(ship.id, flash - (frozenFlag ? 0 : 1 / 60));
       ctx.save();
-      ctx.globalAlpha = 0.55;
-      ctx.fillStyle = '#ffffff';
+      ctx.globalAlpha = red ? 0.45 + 0.3 * Math.sin(time * 50) : 0.55;
+      ctx.fillStyle = red ? '#ff3b4f' : '#ffffff';
       ctx.beginPath();
       ctx.arc(x, y, ship.flight.bodyRadius, 0, TAU);
       ctx.fill();

@@ -37,8 +37,8 @@ test('damage goes barrier -> shield -> hull', () => {
   const p = getPlayer(w);
   p.health.barrier = 20;
   const events = [];
-  const split = applyDamage(p, 200, { x: 0, y: 0, tick: 1 }, events);
-  assert.deepEqual(split, { barrier: 20, shield: 150, hull: 30 });
+  const split = applyDamage(p, keith.combat.shield + 50, { x: 0, y: 0, tick: 1 }, events);
+  assert.deepEqual(split, { barrier: 20, shield: keith.combat.shield, hull: 30 });
   assert.equal(p.health.hull, keith.combat.hull - 30);
   assert.equal(events[0].layer, 'hull');
 });

@@ -42,7 +42,7 @@
       "cooldown": 0,
       "projectiles": 5,
       "spread": 0.17,
-      "damage": 12,
+      "damage": 14,
       "speed": 260,
       "radius": 5,
       "life": 2.8,

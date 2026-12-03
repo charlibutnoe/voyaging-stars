@@ -8,9 +8,10 @@
 
 /**
  * @typedef {Object} FeelConfig
- * @property {{ kill: number, bossKill: number, playerDestroyed: number, shieldBreak: number, bigHit: number, bigHitDamage: number, max: number }} hitStop
+ * @property {{ kill: number, bossKill: number, playerDestroyed: number, shieldBreak: number, bigHit: number, bigHitDamage: number, playerHullHit: number, playerHullHitDamage: number, max: number }} hitStop
  * @property {{ lookAhead: number, follow: number, snapDistance: number, zoomNormal: number, zoomBoost: number, zoomBoss: number, zoomFollow: number }} camera
- * @property {{ max: number, fadeLinear: number, fadeExp: number, playerHit: number, playerHitPerDamage: number, playerDestroyed: number, kill: number, heavyHit: number, railFire: number, heavyFire: number, bumpPerSpeed: number }} shake
+ * @property {{ max: number, fadeLinear: number, fadeExp: number, playerHit: number, playerHitPerDamage: number, playerHullHitExtra: number, playerDestroyed: number, kill: number, heavyHit: number, railFire: number, heavyFire: number, bumpPerSpeed: number }} shake
+ * @property {{ shield: number, hull: number, hullShipFlash: number }} damageFlash
  */
 
 /**
@@ -27,6 +28,8 @@ export function hitStopFor(e, world, cfg) {
     else t = world.catalog[e.dataId]?.boss ? cfg.bossKill : cfg.kill;
   } else if (e.type === 'shieldBreak') {
     t = cfg.shieldBreak;
+  } else if (e.type === 'hit' && e.id === world.playerId && e.layer === 'hull' && e.amount >= cfg.playerHullHitDamage) {
+    t = cfg.playerHullHit; // getting hurt badly should feel like it
   } else if (e.type === 'hit' && e.amount >= cfg.bigHitDamage) {
     t = cfg.bigHit;
   }
