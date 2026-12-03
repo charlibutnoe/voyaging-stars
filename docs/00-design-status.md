@@ -123,6 +123,11 @@ enemy design, then architecture (data schemas, engine-agnostic sim) and the buil
   - HUD: ability bar (E / forte pips / Q) at the bottom; debug button "Fill ULT + forte". 73 tests passing.
   - DECIDED [OWNER]: **keep** the brief invulnerability in Breakaway Run (0.5 s) and Survivor (1.5 s). It is
     ability-granted; dodges still have no i-frames.
+- **M4 playtest verdict [OWNER]:** "not good" — it feels terrible for a human to play. Keith's kit was AI-designed;
+  the owner needs **human agency over Keith's design**. Next session: **back to the documentation phase** to
+  redesign Keith's kit with the owner driving. M5 (party) is on hold until then. The M4 code stays for now
+  (the ability system in `kit.js` is data-driven, so a redesigned kit may mostly be new data); nothing is reverted
+  without the owner's say.
 
 ## NEXT UP (handoff for a fresh session)
 Reference: the owner's fun AI Studio prototype "Halcyon Drift" is in `halcyon-drift-nov-30-2026-9-14-06-pm/`
@@ -147,8 +152,8 @@ and enemy behaviour. Planned changes, all compatible with the deterministic sim 
 
 Not adopted: Halcyon's overheat system and aim assist (design decisions, not feel fixes).
 After A-C: continue the roadmap with **M3** (Gunboat, Lancer, drones, telegraphs, graze, perfect dodge). **M3 built;**
-**M4 built** (Keith's kit); after the owner's playtest, next is **M5** (party: Carla, 3-ship swap, party AI,
-remote ultimates).
+**M4 built** (Keith's kit) but rejected in playtest: **next is a documentation session to redesign Keith's kit
+with the owner driving**, then rebuild it. M5 (party) waits.
 
 Workflow reminders: owner playtests and approves each step; run `node --test`; commit after each step;
 the owner pushes (`git push`). Dev server: `python3 -m http.server 8000`.
