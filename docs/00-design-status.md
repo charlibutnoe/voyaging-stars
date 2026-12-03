@@ -64,3 +64,4 @@ enemy design, then architecture (data schemas, engine-agnostic sim) and the buil
   Spin dodge (Space; shrinks hitbox ~50% for ~0.4 s), 2 shared charges. **No i-frames.** Perfect dodge = reward
   (charge refund + energy + flash). Player hitbox smaller than ship art.
 - **Combat design is now complete enough to start Phase 4 (code architecture).**
+- Phase 5 roadmap drafted: `05-roadmap.md` (Stage A combat arena M0-M8, Stage B sandbox M9-M14).
