@@ -65,3 +65,8 @@ enemy design, then architecture (data schemas, engine-agnostic sim) and the buil
   (charge refund + energy + flash). Player hitbox smaller than ship art.
 - **Combat design is now complete enough to start Phase 4 (code architecture).**
 - Phase 5 roadmap drafted: `05-roadmap.md` (Stage A combat arena M0-M8, Stage B sandbox M9-M14).
+
+## Build progress
+- **M0 + M1 done** (flight sandbox): skeleton (loop, seeded RNG, events, sim/render split, Node tests),
+  flight with turning, thrust, boost, brake, side dodge, spin dodge (hitbox shrink), dodge charges,
+  asteroids, HUD, live tuning panel. Brake moved from Ctrl to **X** (Ctrl+W closes the browser tab).

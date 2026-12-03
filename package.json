@@ -1,0 +1,10 @@
+{
+  "name": "voyaging-stars",
+  "private": true,
+  "type": "module",
+  "description": "2D browser prototype of an open-world space action RPG. No build step, no dependencies.",
+  "scripts": {
+    "test": "node --test",
+    "serve": "python3 -m http.server 8000"
+  }
+}
