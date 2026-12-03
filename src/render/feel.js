@@ -22,7 +22,8 @@
 export function hitStopFor(e, world, cfg) {
   let t = 0;
   if (e.type === 'destroyed') {
-    if (e.id === world.playerId) t = cfg.playerDestroyed;
+    if (e.cause === 'selfDestruct') t = 0; // a drone exploding is not a kill
+    else if (e.id === world.playerId) t = cfg.playerDestroyed;
     else t = world.catalog[e.dataId]?.boss ? cfg.bossKill : cfg.kill;
   } else if (e.type === 'shieldBreak') {
     t = cfg.shieldBreak;

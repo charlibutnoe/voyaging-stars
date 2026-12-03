@@ -24,7 +24,7 @@ Then open http://localhost:8000.
 | Space + a direction | Dash dodge that way (uses a dodge charge) |
 | Space | Spin dodge: barrel roll that halves your hitbox for a moment |
 | N | Sound on/off |
-| ` (backtick) | Tuning panel: flight numbers, god mode, spawn Raiders |
+| ` (backtick) | Tuning panel: flight numbers, god mode, spawn Raiders / Gunboat / Lancer / Drones |
 
 Key bindings are in `src/data/keybinds.json`. Ship flight numbers are in `src/data/ships/keith.json`.
 Impact-feel numbers (hit-stop, camera look-ahead and zoom, screen shake) are in `src/data/feel.json`.

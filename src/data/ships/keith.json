@@ -89,5 +89,21 @@
       "cooldown": 0.3,
       "recoil": 110
     }
+  },
+  "energy": {
+    "_note": "Ultimate energy. M3: filled by graze and perfect dodges; the ultimate (M4) spends it.",
+    "max": 100
+  },
+  "graze": {
+    "_note": "Near miss: an enemy attack passes within range px of the hitbox without hitting. cooldown stops farming.",
+    "range": 22,
+    "energy": 2,
+    "heavyEnergy": 6,
+    "cooldown": 0.12
+  },
+  "perfectDodge": {
+    "_note": "Dash/spin started within window s before an attack would have hit, and it misses: dodge charge back + energy.",
+    "window": 0.3,
+    "energy": 12
   }
 }

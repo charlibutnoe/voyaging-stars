@@ -6,7 +6,8 @@
 import { TAU, clamp, lerp, lerpAngle } from '../core/math.js';
 import { createRng, hash3 } from '../core/rng.js';
 import { getHitRadius } from '../sim/systems/movement.js';
-import { drawDummy, drawRaider, drawShip } from './sprites.js';
+import { getTelegraphs } from '../sim/systems/telegraphs.js';
+import { drawDrone, drawDummy, drawGunboat, drawLancer, drawRaider, drawShip } from './sprites.js';
 import { drawHud } from './hud.js';
 import { addShake, createCamera, fadeShake, stepCamera } from './feel.js';
 
@@ -52,8 +53,11 @@ export function createRenderer(canvas, feel) {
   const ghosts = [];
   /** @type {Array<{x:number,y:number,r:number,grow:number,life:number,max:number,color:string,width:number}>} */
   const rings = [];
-  /** @type {Array<{x:number,y:number,text:string,life:number,color:string,vy:number}>} */
+  /** @type {Array<{x:number,y:number,text:string,life:number,color:string,vy:number,size?:number}>} */
   const numbers = [];
+  /** Directional shield flashes: an arc on the side of the ship that was hit. */
+  /** @type {Array<{id:string,angle:number,life:number,color:string}>} */
+  const shieldArcs = [];
   /** @type {Map<string, number>} ship id -> seconds of white hit flash left */
   const flashes = new Map();
   let shake = 0;
@@ -61,6 +65,10 @@ export function createRenderer(canvas, feel) {
   /** Where the player's ship is on screen (CSS px, without shake); used for mouse aim. */
   const playerScreen = { x: 0, y: 0 };
   let damageVignette = 0;
+  /** Cyan screen-edge flash on a perfect dodge. */
+  let edgeFlash = 0;
+  /** @type {Array<{x:number,y:number,r:number,life:number,max:number,color?:string}>} */
+  const flashDiscs = [];
   let lastTime = performance.now();
   let frozenFlag = false;
   let time = 0;
@@ -119,7 +127,10 @@ export function createRenderer(canvas, feel) {
       case 'hit': {
         const color = LAYER_COLORS[/** @type {'barrier'|'shield'|'hull'} */ (e.layer)] ?? '#ffffff';
         if (e.layer === 'shield' || e.layer === 'barrier') {
-          rings.push({ x: ship?.x ?? e.x, y: ship?.y ?? e.y, r: (ship?.flight.bodyRadius ?? 14) + 4, grow: 20, life: 0.18, max: 0.18, color, width: 2 });
+          // Batch C: light up the side of the shield that took the hit.
+          const angle = ship ? Math.atan2(e.y - ship.y, e.x - ship.x) : 0;
+          shieldArcs.push({ id: e.id, angle, life: 0.22, color });
+          burst(e.x, e.y, color, 3, 40, 120, 0.18, 1.5);
         } else {
           burst(e.x, e.y, '#ffb36b', 6, 60, 200, 0.25, 2);
         }
@@ -136,11 +147,37 @@ export function createRenderer(canvas, feel) {
         break;
       }
       case 'destroyed':
+        if (e.cause === 'selfDestruct') break; // the blast event draws the explosion
         burst(e.x, e.y, '#ffb347', 26, 60, 320, 0.7, 3);
         burst(e.x, e.y, '#ff5e3a', 16, 30, 180, 0.9, 4);
         burst(e.x, e.y, '#d6e2f5', 10, 100, 400, 0.35, 2);
-        rings.push({ x: e.x, y: e.y, r: 8, grow: 260, life: 0.4, max: 0.4, color: '#ffd9a0', width: 3 });
+        // Batch C: kill shockwave, a fast bright ring plus a slower heavy one.
+        rings.push({ x: e.x, y: e.y, r: 6, grow: 520, life: 0.22, max: 0.22, color: '#ffffff', width: 2 });
+        rings.push({ x: e.x, y: e.y, r: 8, grow: 240, life: 0.5, max: 0.5, color: '#ffb347', width: 4 });
+        flashDiscs.push({ x: e.x, y: e.y, r: 34, life: 0.08, max: 0.08 });
         shake = addShake(shake, isPlayer ? feel.shake.playerDestroyed : feel.shake.kill, feel.shake);
+        break;
+      case 'blast':
+        // The real blast area, so players learn the red zone was honest.
+        rings.push({ x: e.x, y: e.y, r: e.radius * 0.6, grow: e.radius * 1.6, life: 0.25, max: 0.25, color: '#ff4d3d', width: 3 });
+        flashDiscs.push({ x: e.x, y: e.y, r: e.radius, life: 0.12, max: 0.12, color: '255,120,80' });
+        burst(e.x, e.y, '#ff7a3c', 22, 80, 300, 0.5, 3);
+        burst(e.x, e.y, '#ffd9a0', 10, 40, 160, 0.3, 2);
+        shake = addShake(shake, feel.shake.kill * 0.75, feel.shake);
+        break;
+      case 'graze':
+        burst(e.x, e.y, '#7fe8ff', e.heavy ? 8 : 4, 40, 160, 0.25, 1.5);
+        if (ship) rings.push({ x: ship.x, y: ship.y, r: ship.flight.hitboxRadius + 10, grow: 30, life: 0.15, max: 0.15, color: '#7fe8ff', width: 1 });
+        numbers.push({ x: (ship?.x ?? e.x) + 14, y: (ship?.y ?? e.y) - 16, text: `+${e.energy}`, life: 0.5, color: '#7fe8ff', vy: -40 });
+        break;
+      case 'perfectDodge':
+        if (ship) {
+          rings.push({ x: ship.x, y: ship.y, r: 10, grow: 220, life: 0.35, max: 0.35, color: '#bff6ff', width: 3 });
+          rings.push({ x: ship.x, y: ship.y, r: 40, grow: -60, life: 0.25, max: 0.25, color: '#7fe8ff', width: 2 });
+          ghosts.push({ x: ship.x, y: ship.y, angle: ship.angle, roll: 1, life: 0.25 });
+        }
+        numbers.push({ x: e.x, y: e.y - 30, text: 'PERFECT', life: 0.9, color: '#bff6ff', vy: -30, size: 15 });
+        edgeFlash = 1;
         break;
       case 'chargeReady':
         if (ship) rings.push({ x: ship.x, y: ship.y, r: 26, grow: -40, life: 0.2, max: 0.2, color: '#bfefff', width: 2 });
@@ -175,6 +212,7 @@ export function createRenderer(canvas, feel) {
 
     shake = fadeShake(shake, frameDt, feel.shake);
     damageVignette = Math.max(0, damageVignette - frameDt * 2);
+    edgeFlash = Math.max(0, edgeFlash - frameDt * 3);
     const camX = camera.x + ((Math.random() * 2 - 1) * shake) / zoom;
     const camY = camera.y + ((Math.random() * 2 - 1) * shake) / zoom;
 
@@ -186,6 +224,7 @@ export function createRenderer(canvas, feel) {
     ctx.translate(-camX, -camY);
 
     for (const a of world.asteroids) drawAsteroid(a);
+    drawTelegraphs(world, alpha);
     drawProjectiles(world, alpha);
     updateAndDrawParticles(frameDt);
     drawGhosts(frameDt);
@@ -207,12 +246,15 @@ export function createRenderer(canvas, feel) {
       }
     }
 
+    drawShieldArcs(world, alpha, frameDt);
     drawRings(frameDt);
+    drawFlashDiscs(frameDt);
     drawNumbers(frameDt);
     if (player.alive) drawRadarRing(world, player, px, py, zoom);
     ctx.restore();
 
     if (damageVignette > 0) drawVignette();
+    if (edgeFlash > 0) drawEdgeFlash();
     drawHud(ctx, width, height, player, world);
   }
 
@@ -228,6 +270,9 @@ export function createRenderer(canvas, feel) {
 
     if (ship.dataId === 'dummy') drawDummy(ctx, x, y, time);
     else if (ship.dataId === 'raider') drawRaider(ctx, x, y, angle, roll, fx);
+    else if (ship.dataId === 'gunboat') drawGunboat(ctx, x, y, angle, fx);
+    else if (ship.dataId === 'lancer') drawLancer(ctx, x, y, angle, fx);
+    else if (ship.dataId === 'drone') drawDrone(ctx, x, y, angle, droneBlink(ship));
     else drawShip(ctx, x, y, angle, roll, fx);
 
     // White flash on hit.
@@ -244,7 +289,7 @@ export function createRenderer(canvas, feel) {
     }
 
     // Charged-shot glow at the nose, growing while charging; a ring when ready.
-    if (ship.fx.charging > 0) {
+    if (ship.fx.charging > 0 && !ship.data.primary?.charged?.telegraph) {
       const nx = x + Math.cos(angle) * 22;
       const ny = y + Math.sin(angle) * 22;
       const c = ship.fx.charging;
@@ -362,6 +407,29 @@ export function createRenderer(canvas, feel) {
       } else if (p.shotKind === 'slug') {
         ctx.fillStyle = '#fff1c4';
         ctx.fillRect(-8, -1.5, 12, 3);
+      } else if (p.shotKind === 'lance') {
+        // Lancer snipe: a long hot-red needle along the sight line.
+        const g = ctx.createLinearGradient(-110, 0, 8, 0);
+        g.addColorStop(0, 'rgba(255,40,80,0)');
+        g.addColorStop(1, 'rgba(255,220,230,1)');
+        ctx.fillStyle = g;
+        ctx.fillRect(-110, -2.5, 118, 5);
+        ctx.fillStyle = 'rgba(255,60,90,0.35)';
+        ctx.fillRect(-60, -5, 68, 10);
+      } else if (p.shotKind === 'pellet') {
+        // Gunboat pellet: bigger, slower orange ball (normal damage, easy to read and graze).
+        ctx.fillStyle = 'rgba(255,140,60,0.3)';
+        ctx.beginPath();
+        ctx.arc(0, 0, p.radius + 4, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = '#ffa04a';
+        ctx.beginPath();
+        ctx.arc(0, 0, p.radius, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = '#fff0d0';
+        ctx.beginPath();
+        ctx.arc(0, 0, p.radius * 0.45, 0, TAU);
+        ctx.fill();
       } else {
         // Enemy bolt: small orange = normal damage (telegraph language).
         ctx.fillStyle = 'rgba(255,140,60,0.35)';
@@ -419,12 +487,148 @@ export function createRenderer(canvas, feel) {
       if (n.life <= 0) { numbers.splice(i, 1); continue; }
       n.y += n.vy * dt;
       ctx.globalAlpha = clamp(n.life / 0.35, 0, 1);
+      ctx.font = `700 ${n.size ?? 12}px ui-monospace, SFMono-Regular, Menlo, monospace`;
       ctx.fillStyle = 'rgba(0,0,0,0.6)';
       ctx.fillText(n.text, n.x + 1, n.y + 1);
       ctx.fillStyle = n.color;
       ctx.fillText(n.text, n.x, n.y);
     }
     ctx.restore();
+  }
+
+  /**
+   * Telegraphs (docs/enemies/01-first-roster.md): sight lines, charge glows, red zones.
+   * @param {import('../sim/world.js').World} world @param {number} alpha
+   */
+  function drawTelegraphs(world, alpha) {
+    for (const t of getTelegraphs(world)) {
+      const owner = world.ships.find((s) => s.id === t.ownerId);
+      if (!owner) continue;
+      const x = lerp(owner.prev.x, owner.x, alpha);
+      const y = lerp(owner.prev.y, owner.y, alpha);
+      const angle = lerpAngle(owner.prev.angle, owner.angle, alpha);
+      const progress = clamp(1 - t.timeLeft / t.total, 0, 1);
+      ctx.save();
+      if (t.type === 'sightLine') {
+        const muzzle = owner.data.primary?.muzzle ?? 20;
+        const sx = x + Math.cos(angle) * muzzle;
+        const sy = y + Math.sin(angle) * muzzle;
+        const ex = x + Math.cos(angle) * t.length;
+        const ey = y + Math.sin(angle) * t.length;
+        if (t.locked) {
+          // Locked: solid, bright, flickering fast. Move now!
+          ctx.strokeStyle = `rgba(255,60,90,${0.75 + 0.25 * Math.sin(time * 60)})`;
+          ctx.lineWidth = 2.5;
+        } else {
+          ctx.strokeStyle = `rgba(255,70,100,${0.2 + progress * 0.45})`;
+          ctx.lineWidth = 1;
+          ctx.setLineDash([10, 8]);
+          ctx.lineDashOffset = -time * 60;
+        }
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        // Charge glow at the muzzle.
+        ctx.fillStyle = `rgba(255,90,120,${0.4 + progress * 0.6})`;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 2 + progress * 4, 0, TAU);
+        ctx.fill();
+      } else if (t.type === 'chargeGlow') {
+        const muzzle = owner.data.primary?.muzzle ?? 20;
+        const nx = x + Math.cos(angle) * muzzle;
+        const ny = y + Math.sin(angle) * muzzle;
+        ctx.fillStyle = `rgba(255,120,50,${0.3 + progress * 0.6})`;
+        ctx.beginPath();
+        ctx.arc(nx, ny, 3 + progress * 7, 0, TAU);
+        ctx.fill();
+        // A ring closing in on the nose: when it reaches the glow, the fan fires.
+        ctx.strokeStyle = `rgba(255,170,90,${0.3 + progress * 0.6})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(nx, ny, 10 + (1 - progress) * 30, 0, TAU);
+        ctx.stroke();
+      } else if (t.type === 'redZone') {
+        ctx.fillStyle = 'rgba(255,40,50,0.12)';
+        ctx.strokeStyle = `rgba(255,60,70,${0.5 + 0.5 * Math.sin(time * 25)})`;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(x, y, t.radius, 0, TAU);
+        ctx.fill();
+        ctx.stroke();
+        // The zone fills up: when the inner disc reaches the edge, it explodes.
+        ctx.fillStyle = 'rgba(255,50,60,0.25)';
+        ctx.beginPath();
+        ctx.arc(x, y, t.radius * progress, 0, TAU);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  /**
+   * Swarm Drone blink: speeds up as the blast gets closer. 0 or 1.
+   * @param {import('../sim/entities.js').Ship} ship
+   */
+  function droneBlink(ship) {
+    const charged = ship.data.primary?.charged;
+    if (!charged || ship.weapon.chargeTimer <= 0) return 0;
+    const p = ship.weapon.chargeTimer / charged.chargeTime;
+    return Math.sin(time * (14 + p * 40)) > 0 ? 1 : 0;
+  }
+
+  /**
+   * @param {import('../sim/world.js').World} world @param {number} alpha @param {number} dt
+   */
+  function drawShieldArcs(world, alpha, dt) {
+    for (let i = shieldArcs.length - 1; i >= 0; i--) {
+      const a = shieldArcs[i];
+      a.life -= dt;
+      const ship = world.ships.find((s) => s.id === a.id);
+      if (a.life <= 0 || !ship || !ship.alive) { shieldArcs.splice(i, 1); continue; }
+      const x = lerp(ship.prev.x, ship.x, alpha);
+      const y = lerp(ship.prev.y, ship.y, alpha);
+      const r = ship.flight.bodyRadius + 5;
+      const k = a.life / 0.22;
+      ctx.save();
+      ctx.globalAlpha = k;
+      ctx.strokeStyle = a.color;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(x, y, r, a.angle - 0.9, a.angle + 0.9);
+      ctx.stroke();
+      ctx.globalAlpha = k * 0.35;
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.arc(x, y, r + 1, a.angle - 0.6, a.angle + 0.6);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  /** @param {number} dt */
+  function drawFlashDiscs(dt) {
+    for (let i = flashDiscs.length - 1; i >= 0; i--) {
+      const f = flashDiscs[i];
+      f.life -= dt;
+      if (f.life <= 0) { flashDiscs.splice(i, 1); continue; }
+      ctx.save();
+      ctx.globalAlpha = (f.life / f.max) * 0.6;
+      ctx.fillStyle = `rgb(${f.color ?? '255,255,255'})`;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function drawEdgeFlash() {
+    const g = ctx.createRadialGradient(width / 2, height / 2, Math.min(width, height) * 0.4, width / 2, height / 2, Math.max(width, height) * 0.7);
+    g.addColorStop(0, 'rgba(120,230,255,0)');
+    g.addColorStop(1, `rgba(120,230,255,${0.3 * edgeFlash})`);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, width, height);
   }
 
   function drawVignette() {

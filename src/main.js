@@ -4,7 +4,7 @@
 import { startLoop } from './core/loop.js';
 import { createEventBus } from './core/events.js';
 import { createWorld, tickWorld } from './sim/world.js';
-import { spawnRaiderGroup } from './sim/arena.js';
+import { spawnEnemies, spawnRaiderGroup } from './sim/arena.js';
 import { createInput } from './input/keyboard.js';
 import { createRenderer } from './render/renderer.js';
 import { createSound } from './audio/sound.js';
@@ -19,10 +19,13 @@ async function loadJson(path) {
 }
 
 async function main() {
-  const [shipData, raider, dummy, keybinds, feel] = await Promise.all([
+  const [shipData, raider, dummy, gunboat, lancer, drone, keybinds, feel] = await Promise.all([
     loadJson('src/data/ships/keith.json'),
     loadJson('src/data/enemies/raider.json'),
     loadJson('src/data/enemies/dummy.json'),
+    loadJson('src/data/enemies/gunboat.json'),
+    loadJson('src/data/enemies/lancer.json'),
+    loadJson('src/data/enemies/drone.json'),
     loadJson('src/data/keybinds.json'),
     loadJson('src/data/feel.json'),
   ]);
@@ -31,7 +34,7 @@ async function main() {
   const world = createWorld({
     seed: 1337,
     playerShip: shipData,
-    catalog: { raider, dummy },
+    catalog: { raider, dummy, gunboat, lancer, drone },
     arena: true,
   });
 
@@ -59,8 +62,11 @@ async function main() {
     options,
     actions: {
       'Spawn 3 Raiders': () => spawnRaiderGroup(world, 3),
-      'Toggle auto Raiders': () => {
-        if (world.arena) world.arena.autoRaiders = !world.arena.autoRaiders;
+      'Spawn Gunboat': () => spawnEnemies(world, 'gunboat', 1),
+      'Spawn Lancer': () => spawnEnemies(world, 'lancer', 1),
+      'Spawn 5 Drones': () => spawnEnemies(world, 'drone', 5),
+      'Toggle auto waves': () => {
+        if (world.arena) world.arena.autoWaves = !world.arena.autoWaves;
       },
     },
     onGodMode(on) {

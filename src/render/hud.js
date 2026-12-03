@@ -1,6 +1,6 @@
 // @ts-check
 // Canvas HUD: health layers (blue barrier / yellow shield / red hull), boost,
-// dodge charges, speed, enemy count and a controls hint.
+// dodge charges, ultimate energy, speed, enemy count and a controls hint.
 
 import { length } from '../core/math.js';
 
@@ -17,7 +17,7 @@ export function drawHud(ctx, width, height, ship, world) {
   const f = ship.flight;
   const h = ship.health;
   const x = 24;
-  const y = height - 150;
+  const y = height - 168;
 
   ctx.save();
   ctx.textBaseline = 'middle';
@@ -25,7 +25,7 @@ export function drawHud(ctx, width, height, ship, world) {
   // Panel
   ctx.fillStyle = 'rgba(8, 12, 24, 0.6)';
   ctx.strokeStyle = 'rgba(120, 170, 255, 0.25)';
-  roundRect(ctx, x - 12, y - 20, 270, 144, 8);
+  roundRect(ctx, x - 12, y - 20, 270, 162, 8);
   ctx.fill();
   ctx.stroke();
 
@@ -73,21 +73,34 @@ export function drawHud(ctx, width, height, ship, world) {
     }
   }
 
-  label(ctx, 'SPEED', x, y + 100);
-  value(ctx, `${Math.round(length(ship.vx, ship.vy))}`, x + 60, y + 100, 'left');
+  if (ship.energy.max > 0) {
+    // Filled by graze and perfect dodges; the ultimate (M4) will spend it.
+    label(ctx, 'ENERGY', x, y + 98);
+    const full = ship.energy.value >= ship.energy.max;
+    bar(ctx, x + 60, y + 94, 150, 7, ship.energy.value / ship.energy.max, full ? '#bff6ff' : '#7fe8ff');
+    value(ctx, `${Math.floor(ship.energy.value)}`, x + 216, y + 98);
+  }
+
+  label(ctx, 'SPEED', x, y + 118);
+  value(ctx, `${Math.round(length(ship.vx, ship.vy))}`, x + 60, y + 118, 'left');
 
   // Top: title, controls, enemies
   ctx.font = `600 13px ${FONT}`;
   ctx.fillStyle = 'rgba(200, 215, 240, 0.85)';
-  ctx.fillText('M2 · SHOOTING & DAMAGE', 24, 26);
+  ctx.fillText('M3 · ENEMY ATTACKS, TELEGRAPHS, GRAZE', 24, 26);
   ctx.font = `12px ${FONT}`;
   ctx.fillStyle = 'rgba(160, 180, 210, 0.7)';
   ctx.fillText('WASD move · mouse aim · LMB fire · RMB hold+release Rail Lance · Shift boost · X brake · Space(+dir) dodge · N sound · ` tuning', 24, 46);
 
-  const raiders = world.ships.filter((s) => s.alive && s.dataId === 'raider').length;
+  /** @type {Record<string, number>} */
+  const counts = {};
+  for (const s of world.ships) {
+    if (s.alive && s.team === 'enemy' && s.data.ai) counts[s.name] = (counts[s.name] ?? 0) + 1;
+  }
+  const list = Object.entries(counts).map(([name, n]) => `${name.toUpperCase()} ${n}`).join(' · ');
   ctx.font = `600 12px ${FONT}`;
-  ctx.fillStyle = raiders > 0 ? '#ff8a7a' : 'rgba(160, 180, 210, 0.7)';
-  ctx.fillText(raiders > 0 ? `RAIDERS: ${raiders}` : 'Raiders incoming…', 24, 68);
+  ctx.fillStyle = list ? '#ff8a7a' : 'rgba(160, 180, 210, 0.7)';
+  ctx.fillText(list || 'Enemies incoming…', 24, 68);
 
   if (!ship.alive) {
     ctx.textAlign = 'center';

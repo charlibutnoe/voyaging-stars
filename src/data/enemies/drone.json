@@ -1,0 +1,62 @@
+{
+  "id": "drone",
+  "name": "Swarm Drone",
+  "faction": "bandits",
+  "team": "enemy",
+  "flight": {
+    "turnRate": 8,
+    "thrustAccel": 900,
+    "maxSpeed": 380,
+    "drag": 0.5,
+    "overSpeedDrag": 3,
+    "boostSpeedMult": 1,
+    "boostAccelMult": 1,
+    "boostMax": 0,
+    "boostDrain": 0,
+    "boostRegen": 0,
+    "boostRegenDelay": 0,
+    "brakeDrag": 4.5,
+    "dashImpulse": 0,
+    "dashDuration": 0,
+    "spinDuration": 0.1,
+    "spinHitboxScale": 1,
+    "dodgeCharges": 0,
+    "dodgeRecharge": 1,
+    "hitboxRadius": 7,
+    "bodyRadius": 8
+  },
+  "combat": {
+    "hull": 14,
+    "shield": 0,
+    "shieldRegenDelay": 3,
+    "shieldRegenRate": 0
+  },
+  "primary": {
+    "_note": "Kamikaze: within armRange it creeps toward you and blinks red (red zone shows the blast) for chargeTime, then explodes and is destroyed. Shot down first = no blast.",
+    "muzzle": 0,
+    "chainResetTime": 1,
+    "chain": [],
+    "charged": {
+      "chargeTime": 0.6,
+      "cooldown": 0,
+      "damage": 28,
+      "speed": 0,
+      "radius": 0,
+      "kind": "blast",
+      "blastRadius": 70,
+      "heavy": true,
+      "selfDestruct": true,
+      "telegraph": {
+        "type": "redZone"
+      }
+    }
+  },
+  "ai": {
+    "type": "drone",
+    "_note": "Flies at you with a slight weave (straightening near you); within armRange it brakes while creeping toward you at about thrustAccel / (drag + brakeDrag) px/s, slower than your cruise speed.",
+    "armRange": 110,
+    "weave": 0.5,
+    "separationRange": 34,
+    "separationWeight": 1.2
+  }
+}

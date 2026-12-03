@@ -51,7 +51,7 @@ export function updateProjectiles(world, dt) {
       }
     }
   }
-  world.projectiles = world.projectiles.filter((p) => p.alive);
+  // Dead projectiles are removed by tickWorld after the graze check.
 }
 
 /**

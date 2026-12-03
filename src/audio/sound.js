@@ -87,6 +87,25 @@ export function createSound() {
         else if (e.kind === 'heavySlug') tone({ type: 'square', from: 320, to: 90, dur: 0.14, vol: 0.35 });
         else if (e.kind === 'slug' && throttle('slug', 60)) tone({ type: 'square', from: 720, to: 260, dur: 0.06, vol: 0.18 });
         else if (e.kind === 'bolt' && throttle('bolt', 70)) tone({ type: 'triangle', from: 520, to: 300, dur: 0.08, vol: 0.12 });
+        else if (e.kind === 'pellet') tone({ type: 'square', from: 260, to: 140, dur: 0.16, vol: 0.18 });
+        else if (e.kind === 'lance') tone({ type: 'sawtooth', from: 1800, to: 200, dur: 0.3, vol: 0.35 });
+        break;
+      case 'chargeStart':
+        // Telegraph sounds: a rising whine for a sight line, a hum for a fan, beeps for a drone.
+        if (e.telegraph === 'sightLine') tone({ type: 'sine', from: 300, to: 1600, dur: 0.9, vol: 0.2 });
+        else if (e.telegraph === 'chargeGlow' && throttle('glow', 120)) tone({ type: 'triangle', from: 180, to: 420, dur: 0.5, vol: 0.18 });
+        else if (e.telegraph === 'redZone' && throttle('zone', 90)) tone({ type: 'square', from: 1200, to: 1200, dur: 0.06, vol: 0.12 });
+        break;
+      case 'blast':
+        noise(0.4, 0.55, 1200);
+        tone({ type: 'sine', from: 220, to: 50, dur: 0.3, vol: 0.35 });
+        break;
+      case 'graze':
+        if (e.id === playerId && throttle('graze', 70)) tone({ type: 'sine', from: e.heavy ? 1500 : 2000, to: e.heavy ? 2400 : 2600, dur: 0.05, vol: 0.12 });
+        break;
+      case 'perfectDodge':
+        tone({ type: 'sine', from: 900, to: 1800, dur: 0.18, vol: 0.3 });
+        tone({ type: 'triangle', from: 1350, to: 2700, dur: 0.25, vol: 0.18 });
         break;
       case 'hit':
         if (!throttle(`hit-${mine}-${e.layer}`, 45)) break;
@@ -94,6 +113,7 @@ export function createSound() {
         else noise(0.09, e.team === 'player' ? 0.45 : 0.25, 1800);
         break;
       case 'destroyed':
+        if (e.cause === 'selfDestruct') break; // the blast sound covers it
         noise(0.6, 0.7, 900);
         tone({ type: 'sine', from: 160, to: 40, dur: 0.5, vol: 0.5 });
         break;

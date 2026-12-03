@@ -10,6 +10,7 @@ import { resolveAsteroidCollisions } from './systems/collisions.js';
 import { updateWeapons } from './systems/weapons.js';
 import { updateProjectiles } from './systems/projectiles.js';
 import { updateShields } from './systems/damage.js';
+import { startDodgeWatches, updateGraze } from './systems/graze.js';
 import { runEnemyAI } from './ai/enemyAI.js';
 import { setupArena, updateArena } from './arena.js';
 
@@ -39,6 +40,9 @@ export function createWorld({ seed, playerShip, catalog = {}, arena = false, ast
     projectiles: [],
     /** @type {Array<import('./entities.js').Asteroid>} */
     asteroids: [],
+    /** Area blasts that went off this tick (cleared every tick). */
+    /** @type {Array<{ ownerId: string, team: string, x: number, y: number, radius: number, heavy: boolean, hitIds: string[] }>} */
+    blasts: [],
     /** Events produced during the last tick(s); drained by main.js. */
     /** @type {Array<import('../core/events.js').GameEvent>} */
     events: [],
@@ -69,8 +73,9 @@ function makeArenaState() {
   return {
     dummyTimers: /** @type {number[]} */ ([]),
     dummyIds: /** @type {Array<string | null>} */ ([]),
-    raiderTimer: 0,
-    autoRaiders: true,
+    waveTimer: 0,
+    autoWaves: true,
+    groupIndex: 0,
     playerRespawnTimer: 0,
   };
 }
@@ -108,6 +113,7 @@ function populateAsteroids(world, count) {
  */
 export function tickWorld(world, commands, dt) {
   world.tick++;
+  world.blasts.length = 0;
 
   for (const ship of world.ships) {
     ship.prev.x = ship.x;
@@ -122,7 +128,10 @@ export function tickWorld(world, commands, dt) {
     resolveAsteroidCollisions(ship, world.asteroids, world.events);
   }
 
+  startDodgeWatches(world);
   updateProjectiles(world, dt);
+  updateGraze(world, dt);
+  world.projectiles = world.projectiles.filter((p) => p.alive);
 
   // Destroyed enemies leave the world; the player stays (and respawns via the arena).
   world.ships = world.ships.filter((s) => s.alive || s.id === world.playerId);

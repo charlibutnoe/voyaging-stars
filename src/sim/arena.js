@@ -1,6 +1,7 @@
 // @ts-check
-// M2 test arena: target dummies near spawn that respawn, groups of Raiders that
-// keep coming, and player respawn. Replaced by the real wave system in M8.
+// Test arena: target dummies near spawn that respawn, enemy groups that keep coming
+// (M3: a rotation that mixes Raiders, Gunboats, Lancers and Swarm Drones), and player
+// respawn. Replaced by the real wave system in M8.
 
 import { TAU } from '../core/math.js';
 
@@ -9,8 +10,16 @@ const DUMMY_SPOTS = [
   { x: -220, y: -260 },
   { x: 0, y: -420 },
 ];
-const RAIDER_GROUP = 3;
-const RAIDER_DELAY = 4;
+const GROUP_DELAY = 4;
+/** Enemy groups, in order, looping. Each entry: [enemy id, count]. */
+export const GROUPS = [
+  [['raider', 3]],
+  [['raider', 2], ['gunboat', 1]],
+  [['drone', 5]],
+  [['lancer', 1], ['raider', 2]],
+  [['gunboat', 1], ['drone', 4]],
+  [['lancer', 2], ['gunboat', 1]],
+];
 const PLAYER_RESPAWN = 2.5;
 
 /** @param {import('./world.js').World} world */
@@ -18,8 +27,9 @@ export function setupArena(world) {
   world.arena = {
     dummyTimers: DUMMY_SPOTS.map(() => 0),
     dummyIds: DUMMY_SPOTS.map(() => /** @type {string | null} */ (null)),
-    raiderTimer: 3,
-    autoRaiders: true,
+    waveTimer: 3,
+    autoWaves: true,
+    groupIndex: 0,
     playerRespawnTimer: 0,
   };
   DUMMY_SPOTS.forEach((_, i) => spawnDummy(world, i));
@@ -42,13 +52,14 @@ export function updateArena(world, dt) {
     if (arena.dummyTimers[i] <= 0) spawnDummy(world, i);
   });
 
-  // A new group of Raiders some seconds after the last one is gone.
-  const raidersLeft = world.ships.some((s) => s.alive && s.dataId === 'raider');
-  if (!raidersLeft && arena.autoRaiders) {
-    arena.raiderTimer -= dt;
-    if (arena.raiderTimer <= 0) {
-      spawnRaiderGroup(world, RAIDER_GROUP);
-      arena.raiderTimer = RAIDER_DELAY;
+  // The next enemy group some seconds after the last one is gone.
+  const hostilesLeft = world.ships.some((s) => s.alive && s.team === 'enemy' && s.data.ai);
+  if (!hostilesLeft && arena.autoWaves) {
+    arena.waveTimer -= dt;
+    if (arena.waveTimer <= 0) {
+      spawnGroup(world, GROUPS[arena.groupIndex % GROUPS.length]);
+      arena.groupIndex++;
+      arena.waveTimer = GROUP_DELAY;
     }
   }
 
@@ -72,21 +83,43 @@ export function updateArena(world, dt) {
 }
 
 /**
+ * Spawn `count` enemies of one kind in an arc 750 px from the player, facing in.
  * @param {import('./world.js').World} world
+ * @param {string} dataId
  * @param {number} count
+ * @param {number} [baseAngle] direction (from the player) of the middle of the arc
  */
-export function spawnRaiderGroup(world, count) {
+export function spawnEnemies(world, dataId, count, baseAngle = world.rng.range(0, TAU)) {
   const player = world.ships.find((s) => s.id === world.playerId);
   const cx = player?.x ?? 0;
   const cy = player?.y ?? 0;
-  const base = world.rng.range(0, TAU);
+  const gap = dataId === 'drone' ? 0.12 : 0.35;
   for (let i = 0; i < count; i++) {
-    const a = base + (i - (count - 1) / 2) * 0.35;
-    const ship = world.spawnShip('raider', cx + Math.cos(a) * 750, cy + Math.sin(a) * 750, 'enemy');
+    const a = baseAngle + (i - (count - 1) / 2) * gap;
+    const ship = world.spawnShip(dataId, cx + Math.cos(a) * 750, cy + Math.sin(a) * 750, 'enemy');
     ship.angle = a + Math.PI;
     ship.prev.angle = ship.angle;
   }
-  world.events.push({ type: 'wave', count });
+}
+
+/**
+ * One arena group: each kind comes from its own direction.
+ * @param {import('./world.js').World} world
+ * @param {Array<[string, number]> | Array<Array<string | number>>} group
+ */
+export function spawnGroup(world, group) {
+  const base = world.rng.range(0, TAU);
+  let total = 0;
+  group.forEach(([id, count], i) => {
+    spawnEnemies(world, String(id), Number(count), base + i * 2.1);
+    total += Number(count);
+  });
+  world.events.push({ type: 'wave', count: total });
+}
+
+/** @param {import('./world.js').World} world @param {number} count */
+export function spawnRaiderGroup(world, count) {
+  spawnGroup(world, [['raider', count]]);
 }
 
 /** @param {import('./world.js').World} world @param {number} i */

@@ -51,6 +51,19 @@ import { TAU } from '../core/math.js';
  * @property {number} [recoil]     px/s the firing ship is pushed backward
  * @property {number} [stagger]    seconds between side-by-side projectiles (barrels fire one after another)
  * @property {number} [barrelOffset] px off-centre; single shots alternate left/right barrels
+ * @property {number} [spread]     radians between side-by-side projectiles (a fan) instead of spacing
+ * @property {number} [life]       seconds a projectile lives (default 1.6)
+ * @property {boolean} [heavy]     heavy attack: grazing it is worth more
+ * @property {number} [blastRadius] area attack: damages everything of the other team within this radius
+ * @property {boolean} [selfDestruct] the ship is destroyed by firing this (Swarm Drone)
+ */
+
+/**
+ * Warning shown while an enemy charges a `charged` attack (docs/enemies/01-first-roster.md, telegraph language).
+ * @typedef {Object} TelegraphSpec
+ * @property {'sightLine' | 'chargeGlow' | 'redZone'} type
+ * @property {number} [lockTime]  last seconds of the charge during which the ship cannot turn (aim is locked)
+ * @property {number} [length]    sight line length (px)
  */
 
 /**
@@ -59,7 +72,7 @@ import { TAU } from '../core/math.js';
  * @property {number} chainResetTime  seconds without firing before the chain restarts at step 1
  * @property {number} [inheritVelocity] fraction of the ship's velocity its shots carry (0.15-0.25 feels right)
  * @property {ShotSpec[]} chain
- * @property {ShotSpec & { chargeTime: number, cooldown: number }} [charged]
+ * @property {ShotSpec & { chargeTime: number, cooldown: number, telegraph?: TelegraphSpec }} [charged]
  */
 
 /**
@@ -73,6 +86,12 @@ import { TAU } from '../core/math.js';
  * @property {Record<string, any>} [ai]
  * @property {number} [respawn]
  * @property {'neutral'} [relation]  overrides the team colour on radar (e.g. target dummies)
+ * @property {boolean} [boss]          bosses make the camera zoom out
+ * @property {{ max: number }} [energy] ultimate energy (filled by graze and perfect dodges; spent from M4)
+ * @property {{ range: number, energy: number, heavyEnergy: number, cooldown: number }} [graze]
+ *           near-miss reward: an enemy attack passing within `range` px of the hitbox without hitting
+ * @property {{ window: number, energy: number }} [perfectDodge]
+ *           dodging within `window` s before an attack would have hit, and it then misses
  */
 
 const DEFAULT_COMBAT = { hull: 100, shield: 0, shieldRegenDelay: 3, shieldRegenRate: 0 };
@@ -101,6 +120,17 @@ export function createShip(id, shipData, x, y, angle, team) {
     boost: { meter: flight.boostMax, regenTimer: 0, active: false },
     dodge: { charges: flight.dodgeCharges, rechargeTimer: 0, dashTimer: 0 },
     spin: { timer: 0 },
+    /** Ultimate energy (M3: filled by graze/perfect dodge; nothing spends it until M4). */
+    energy: { value: 0, max: shipData.energy?.max ?? 0 },
+    graze: { cooldown: 0 },
+    /**
+     * Set by movement on the tick a dodge starts (position/velocity before the dodge), then
+     * turned into a perfect-dodge watch by the graze system.
+     * @type {{ x: number, y: number, vx: number, vy: number } | null}
+     */
+    dodgeStart: null,
+    /** @type {{ tick: number, expires: number, threats: Array<{ type: 'proj', id: string } | { type: 'charge', ownerId: string }> } | null} */
+    dodgeWatch: null,
     // Damage layers (docs/03-combat-flight.md): blue barrier -> yellow shield -> red hull.
     health: {
       barrier: 0,
@@ -150,11 +180,18 @@ export function createProjectile(id, owner, spec, x, y, angle) {
     radius: spec.radius,
     damage: spec.damage,
     knockback: spec.knockback ?? 0,
+    heavy: !!spec.heavy,
+    spawnTick: 0,
+    /** ships this projectile came close to, and ships it already gave a graze to */
+    /** @type {string[]} */
+    nearIds: [],
+    /** @type {string[]} */
+    grazedIds: [],
     pierceLeft: spec.pierce ?? 1,
     /** ids already hit (piercing shots must not hit the same target twice) */
     /** @type {string[]} */
     hitIds: [],
-    life: 1.6,
+    life: spec.life ?? 1.6,
     alive: true,
   };
 }

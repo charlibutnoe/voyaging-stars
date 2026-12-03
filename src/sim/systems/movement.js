@@ -18,7 +18,8 @@ export function updateShipMovement(ship, cmd, dt, events) {
   updateDodgeCharges(ship, dt);
 
   // --- Facing: rotate toward the aim angle, limited by the ship's turn rate.
-  if (cmd.aim !== null) {
+  // A locked telegraph (end of a sight-line charge) freezes the facing, so the warning never lies.
+  if (cmd.aim !== null && !isAimLocked(ship)) {
     const delta = wrapAngle(cmd.aim - ship.angle);
     const maxStep = f.turnRate * dt;
     ship.angle = wrapAngle(ship.angle + clamp(delta, -maxStep, maxStep));
@@ -64,6 +65,7 @@ export function updateShipMovement(ship, cmd, dt, events) {
 
   // --- Dodges (one-shot commands).
   if (cmd.dodge && ship.dodge.charges > 0) {
+    ship.dodgeStart = { x: ship.x, y: ship.y, vx: ship.vx, vy: ship.vy }; // for perfect-dodge checks
     if (cmd.dodge === 'dash' && moving) {
       ship.vx += dirX * f.dashImpulse;
       ship.vy += dirY * f.dashImpulse;
@@ -121,6 +123,17 @@ function updateDodgeCharges(ship, dt) {
     ship.dodge.charges += 1;
     ship.dodge.rechargeTimer = ship.dodge.charges < f.dodgeCharges ? f.dodgeRecharge : 0;
   }
+}
+
+/**
+ * True during the last `lockTime` seconds of a charged attack whose telegraph locks the aim.
+ * @param {import('../entities.js').Ship} ship
+ */
+export function isAimLocked(ship) {
+  const charged = ship.data.primary?.charged;
+  const lock = charged?.telegraph?.lockTime;
+  if (!charged || !lock || ship.weapon.chargeTimer <= 0) return false;
+  return charged.chargeTime - ship.weapon.chargeTimer <= lock + 1e-9;
 }
 
 /**

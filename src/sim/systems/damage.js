@@ -2,6 +2,8 @@
 // Damage layers (docs/03-combat-flight.md): blue barrier -> yellow shield -> red hull.
 // The shield regenerates after a delay without damage; the hull does not.
 
+import { getHitRadius } from './movement.js';
+
 /**
  * @typedef {Object} DamageOptions
  * @property {number} x       where the hit landed (for effects)
@@ -52,6 +54,28 @@ export function applyDamage(ship, amount, opts, events, rules = {}) {
     events.push({ type: 'destroyed', id: ship.id, team: ship.team, dataId: ship.dataId, x: ship.x, y: ship.y });
   }
   return { barrier: toBarrier, shield: toShield, hull: toHull };
+}
+
+/**
+ * Area attack centred on `source`: damages every ship of another team whose hitbox
+ * touches the blast. Recorded in world.blasts for this tick (graze/perfect dodge use it).
+ * @param {import('../world.js').World} world
+ * @param {import('../entities.js').Ship} source
+ * @param {import('../entities.js').ShotSpec} spec
+ */
+export function applyBlast(world, source, spec) {
+  const radius = spec.blastRadius ?? 0;
+  /** @type {string[]} */
+  const hitIds = [];
+  for (const ship of world.ships) {
+    if (!ship.alive || ship.team === source.team) continue;
+    const d = Math.hypot(ship.x - source.x, ship.y - source.y);
+    if (d > radius + getHitRadius(ship)) continue;
+    hitIds.push(ship.id);
+    applyDamage(ship, spec.damage, { x: ship.x, y: ship.y, tick: world.tick, sourceId: source.id, kind: spec.kind }, world.events, world.rules);
+  }
+  world.blasts.push({ ownerId: source.id, team: source.team, x: source.x, y: source.y, radius, heavy: !!spec.heavy, hitIds });
+  world.events.push({ type: 'blast', id: source.id, team: source.team, x: source.x, y: source.y, radius });
 }
 
 /**

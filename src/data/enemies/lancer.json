@@ -1,0 +1,70 @@
+{
+  "id": "lancer",
+  "name": "Lancer",
+  "faction": "bandits",
+  "team": "enemy",
+  "flight": {
+    "turnRate": 3,
+    "thrustAccel": 420,
+    "maxSpeed": 260,
+    "drag": 0.6,
+    "overSpeedDrag": 3,
+    "boostSpeedMult": 1.4,
+    "boostAccelMult": 1.5,
+    "boostMax": 100,
+    "boostDrain": 40,
+    "boostRegen": 30,
+    "boostRegenDelay": 1,
+    "brakeDrag": 3,
+    "dashImpulse": 0,
+    "dashDuration": 0,
+    "spinDuration": 0.1,
+    "spinHitboxScale": 1,
+    "dodgeCharges": 0,
+    "dodgeRecharge": 1,
+    "hitboxRadius": 13,
+    "bodyRadius": 15
+  },
+  "combat": {
+    "hull": 90,
+    "shield": 40,
+    "shieldRegenDelay": 3,
+    "shieldRegenRate": 20
+  },
+  "primary": {
+    "_note": "Sniper: a sight line shows for chargeTime, tracking you; for the last lockTime it stops turning; then a fast heavy lance fires along the line.",
+    "muzzle": 22,
+    "chainResetTime": 1,
+    "inheritVelocity": 0,
+    "chain": [],
+    "charged": {
+      "chargeTime": 0.9,
+      "cooldown": 0,
+      "projectiles": 1,
+      "damage": 45,
+      "speed": 1300,
+      "radius": 4,
+      "life": 1.0,
+      "kind": "lance",
+      "heavy": true,
+      "telegraph": {
+        "type": "sightLine",
+        "lockTime": 0.28,
+        "length": 1300
+      }
+    }
+  },
+  "ai": {
+    "type": "lancer",
+    "_note": "Stays far (standoffRange), shoots, then repositions to a new angle around you before the next shot.",
+    "standoffRange": 600,
+    "minRange": 380,
+    "fireRange": 950,
+    "repositionTime": 1.6,
+    "repositionAngleMin": 0.7,
+    "repositionAngleMax": 1.4,
+    "attackCooldown": 1.0,
+    "separationRange": 90,
+    "separationWeight": 1.5
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "id": "gunboat",
+  "name": "Gunboat",
+  "faction": "bandits",
+  "team": "enemy",
+  "flight": {
+    "turnRate": 1.6,
+    "thrustAccel": 260,
+    "maxSpeed": 140,
+    "drag": 0.8,
+    "overSpeedDrag": 3,
+    "boostSpeedMult": 1,
+    "boostAccelMult": 1,
+    "boostMax": 0,
+    "boostDrain": 0,
+    "boostRegen": 0,
+    "boostRegenDelay": 0,
+    "brakeDrag": 2,
+    "dashImpulse": 0,
+    "dashDuration": 0,
+    "spinDuration": 0.1,
+    "spinHitboxScale": 1,
+    "dodgeCharges": 0,
+    "dodgeRecharge": 1,
+    "hitboxRadius": 19,
+    "bodyRadius": 22
+  },
+  "combat": {
+    "hull": 160,
+    "shield": 70,
+    "shieldRegenDelay": 3,
+    "shieldRegenRate": 25
+  },
+  "primary": {
+    "_note": "No chain: every attack is a telegraphed fan of slow pellets (charge glow, then 5 pellets).",
+    "muzzle": 24,
+    "chainResetTime": 1,
+    "inheritVelocity": 0,
+    "chain": [],
+    "charged": {
+      "chargeTime": 0.55,
+      "cooldown": 0,
+      "projectiles": 5,
+      "spread": 0.17,
+      "damage": 12,
+      "speed": 260,
+      "radius": 5,
+      "life": 2.8,
+      "kind": "pellet",
+      "telegraph": {
+        "type": "chargeGlow"
+      }
+    }
+  },
+  "ai": {
+    "type": "gunboat",
+    "_note": "Holds medium-long range, slowly sidesteps, turns to face you. Fires a fan when its nose is within fireCone; doubleChance of a second fan right after.",
+    "preferredRange": 420,
+    "rangeBand": 90,
+    "leashRange": 900,
+    "strafeSwitchMin": 2.5,
+    "strafeSwitchMax": 4.5,
+    "attackCooldown": 2.4,
+    "doubleChance": 0.4,
+    "fireCone": 0.3,
+    "fireRange": 700,
+    "separationRange": 90,
+    "separationWeight": 1.5
+  }
+}

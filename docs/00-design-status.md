@@ -84,6 +84,24 @@ enemy design, then architecture (data schemas, engine-agnostic sim) and the buil
   left/right barrels in turn, Raider bolts alternate barrels. Feel numbers: `src/data/feel.json`.
   B: Raiders circle-strafe and flip direction every 1.7-3.4 s, steer apart (separation), fly nose-first
   and turn their nose to you to attack, firing only within ~50 degrees. 40 tests passing.
+- **Batches A + B playtest verdict [OWNER]:** "feels ok now, albeit boring" — impact feel is fixed; what's missing
+  is content (enemy variety, skills, deeper combat), expected to improve with M3+. Batch C folded into M3.
+- **M3 done** (awaiting owner playtest): enemy attacks, telegraphs, graze, perfect dodge.
+  - **Gunboat**: slow, holds ~420 px, sidesteps, turns to face you; orange charge glow (0.55 s), then a fan of
+    5 slow pellets with gaps to fly through; 40% chance of a second fan.
+  - **Lancer**: sniper at ~600 px. Dashed red sight line tracks you for 0.9 s, turns solid and **locks for the
+    last 0.28 s** (the sim enforces the lock, so the warning never lies), then a fast heavy lance (45 dmg).
+    Moves to a new angle around you after every shot.
+  - **Swarm Drone** (packs of 4-5): flies at you, then a blinking **red zone** fills for 0.6 s while it creeps
+    toward you slower than your cruise speed; then it explodes (70 px). Shoot it first and there is no blast.
+  - **Telegraphs** come from data (`primary.charged.telegraph`: sightLine / chargeGlow / redZone), each with a sound.
+  - **Graze**: an enemy attack passing within 22 px of your hitbox without hitting gives energy (2, heavy 6,
+    0.12 s cooldown). **Perfect dodge**: a dash/spin started within 0.3 s before an attack would have hit, and it
+    then misses: dodge charge refunded + 12 energy + "PERFECT" flash. Numbers in `keith.json`.
+  - **Energy bar** in the HUD (max 100). Nothing spends it yet; Keith's ultimate (M4) will.
+  - Batch C visuals: shield hits light up the side that was hit; kills send a double shockwave ring.
+  - Arena: groups rotate (Raiders; Raiders+Gunboat; Drones; Lancer+Raiders; Gunboat+Drones; 2 Lancers+Gunboat).
+    Tuning panel can spawn each enemy type. 56 tests passing.
 
 ## NEXT UP (handoff for a fresh session)
 Reference: the owner's fun AI Studio prototype "Halcyon Drift" is in `halcyon-drift-nov-30-2026-9-14-06-pm/`
@@ -103,11 +121,12 @@ and enemy behaviour. Planned changes, all compatible with the deterministic sim 
 9. Separation so enemies don't stack.
 10. Only fire when roughly facing the player (within ~50 degrees).
 
-**Batch C:** 5. directional shield-hit flash + kill shockwave rings; 11. telegraphed heavy shot
+**Batch C (done inside M3):** 5. directional shield-hit flash + kill shockwave rings; 11. telegraphed heavy shot
 (aim 0.9 s, lock the last 0.28 s) with the first marksman enemy (Lancer) in M3.
 
 Not adopted: Halcyon's overheat system and aim assist (design decisions, not feel fixes).
-After A-C: continue the roadmap with **M3** (Gunboat, Lancer, drones, telegraphs, graze, perfect dodge).
+After A-C: continue the roadmap with **M3** (Gunboat, Lancer, drones, telegraphs, graze, perfect dodge). **M3 built;**
+after the owner's playtest, next is **M4** (Keith's full kit: E salvo, Forte, ultimate spending the energy).
 
 Workflow reminders: owner playtests and approves each step; run `node --test`; commit after each step;
 the owner pushes (`git push`). Dev server: `python3 -m http.server 8000`.
