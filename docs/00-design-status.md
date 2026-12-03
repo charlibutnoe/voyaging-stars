@@ -77,3 +77,30 @@ enemy design, then architecture (data schemas, engine-agnostic sim) and the buil
   respawning target dummies, player respawn, hit flashes, damage numbers, enemy bars, screen shake, synthesized sound (N toggles),
   debug: spawn Raiders, god mode. 25 tests passing.
 - M2 playtest fixes: radar ring (red/green/yellow contacts), aggressive Raiders that stay close.
+
+## NEXT UP (handoff for a fresh session)
+Reference: the owner's fun AI Studio prototype "Halcyon Drift" is in `halcyon-drift-nov-30-2026-9-14-06-pm/`
+(git-ignored, read-only reference). A side-chat analysis found our movement is similar; the gap is impact feel
+and enemy behaviour. Planned changes, all compatible with the deterministic sim (hit-stop/camera are render-side):
+
+**Batch A — impact feel (no design change):**
+1. Hit-stop 25-55 ms on kills, shield breaks, big hits.
+2. Camera look-ahead (velocity x 0.24, smoothed).
+3. Dynamic zoom: 0.93 while boosting, 0.88 with a boss present.
+4. Capped, fast-fading screen shake.
+6. Shots inherit 15-25% of the ship's velocity.
+7. Recoil on heavy shots (Rail Lance, heavy slug); alternating left/right barrels.
+
+**Batch B — Raider AI:**
+8. Circle-strafe left/right, switching every 1.7-3.4 s.
+9. Separation so enemies don't stack.
+10. Only fire when roughly facing the player (within ~50 degrees).
+
+**Batch C:** 5. directional shield-hit flash + kill shockwave rings; 11. telegraphed heavy shot
+(aim 0.9 s, lock the last 0.28 s) with the first marksman enemy (Lancer) in M3.
+
+Not adopted: Halcyon's overheat system and aim assist (design decisions, not feel fixes).
+After A-C: continue the roadmap with **M3** (Gunboat, Lancer, drones, telegraphs, graze, perfect dodge).
+
+Workflow reminders: owner playtests and approves each step; run `node --test`; commit after each step;
+the owner pushes (`git push`). Dev server: `python3 -m http.server 8000`.
