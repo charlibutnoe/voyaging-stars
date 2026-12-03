@@ -13,9 +13,11 @@
  * @property {boolean} brake
  * @property {'dash' | 'spin' | null} dodge  one-shot: set only on the tick it was pressed.
  *           'dash' goes in the current move direction.
+ * @property {boolean} fire    primary weapon held (auto-fires the chain)
+ * @property {boolean} charge  charged-shot button held; the shot fires on release
  */
 
 /** @returns {Command} */
 export function idleCommand() {
-  return { moveX: 0, moveY: 0, aim: null, boost: false, brake: false, dodge: null };
+  return { moveX: 0, moveY: 0, aim: null, boost: false, brake: false, dodge: null, fire: false, charge: false };
 }

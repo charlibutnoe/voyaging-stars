@@ -1,0 +1,35 @@
+{
+  "id": "dummy",
+  "name": "Target Dummy",
+  "faction": "none",
+  "team": "enemy",
+  "flight": {
+    "turnRate": 0,
+    "thrustAccel": 0,
+    "maxSpeed": 0,
+    "drag": 4,
+    "overSpeedDrag": 6,
+    "boostSpeedMult": 1,
+    "boostAccelMult": 1,
+    "boostMax": 0,
+    "boostDrain": 0,
+    "boostRegen": 0,
+    "boostRegenDelay": 0,
+    "brakeDrag": 0,
+    "dashImpulse": 0,
+    "dashDuration": 0,
+    "spinDuration": 0.1,
+    "spinHitboxScale": 1,
+    "dodgeCharges": 0,
+    "dodgeRecharge": 1,
+    "hitboxRadius": 18,
+    "bodyRadius": 18
+  },
+  "combat": {
+    "hull": 250,
+    "shield": 120,
+    "shieldRegenDelay": 2.5,
+    "shieldRegenRate": 60
+  },
+  "respawn": 4
+}

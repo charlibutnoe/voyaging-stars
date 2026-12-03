@@ -40,7 +40,13 @@ const FLIGHT_PARAMS = [
 
 /**
  * @param {HTMLElement} root
- * @param {{ flight: Record<string, number>, defaults: Record<string, number>, options: { timeScale: number, showHitbox: boolean, showVelocity: boolean } }} target
+ * @param {{
+ *   flight: Record<string, number>,
+ *   defaults: Record<string, number>,
+ *   options: { timeScale: number, showHitbox: boolean, showVelocity: boolean, godMode?: boolean },
+ *   actions?: Record<string, () => void>,
+ *   onGodMode?: (on: boolean) => void,
+ * }} target
  */
 export function createDebugPanel(root, target) {
   root.innerHTML = '';
@@ -52,7 +58,7 @@ export function createDebugPanel(root, target) {
 
   const title = document.createElement('div');
   title.className = 'debug-title';
-  title.textContent = 'Flight tuning';
+  title.textContent = 'Tuning panel';
   root.append(title);
 
   // Global options
@@ -60,7 +66,18 @@ export function createDebugPanel(root, target) {
     slider('Game speed', 0.1, 2, 0.05, () => target.options.timeScale, (v) => { target.options.timeScale = v; }),
     checkbox('Show hitbox', () => target.options.showHitbox, (v) => { target.options.showHitbox = v; }),
     checkbox('Show velocity', () => target.options.showVelocity, (v) => { target.options.showVelocity = v; }),
+    checkbox('God mode (no damage taken)', () => !!target.options.godMode, (v) => {
+      target.options.godMode = v;
+      target.onGodMode?.(v);
+    }),
   ]));
+
+  if (target.actions) {
+    const row = document.createElement('div');
+    row.className = 'debug-actions';
+    for (const [label, fn] of Object.entries(target.actions)) row.append(button(label, fn));
+    root.append(section('Arena', [row]));
+  }
 
   for (const { group, params } of FLIGHT_PARAMS) {
     const rows = params.map(([key, label, min, max, step]) =>

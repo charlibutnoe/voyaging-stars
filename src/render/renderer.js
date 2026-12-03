@@ -1,11 +1,11 @@
 // @ts-check
 // Draws the world on a canvas. Reads sim state, never changes it.
-// Visual-only randomness (particles, stars) may use Math.random / hashes freely.
+// Visual-only randomness (particles, stars, shake) may use Math.random freely.
 
 import { TAU, clamp, lerp, lerpAngle } from '../core/math.js';
 import { createRng, hash3 } from '../core/rng.js';
 import { getHitRadius } from '../sim/systems/movement.js';
-import { drawShip } from './sprites.js';
+import { drawDummy, drawRaider, drawShip } from './sprites.js';
 import { drawHud } from './hud.js';
 
 const STAR_LAYERS = [
@@ -13,6 +13,9 @@ const STAR_LAYERS = [
   { parallax: 0.2, cell: 260, perCell: 3, size: [0.8, 1.6], alpha: 0.65 },
   { parallax: 0.45, cell: 320, perCell: 2, size: [1.1, 2.1], alpha: 0.9 },
 ];
+
+// Colours of the damage layers (docs/03-combat-flight.md).
+export const LAYER_COLORS = { barrier: '#4da3ff', shield: '#ffd23f', hull: '#ff4d5e' };
 
 /** @param {HTMLCanvasElement} canvas */
 export function createRenderer(canvas) {
@@ -26,8 +29,16 @@ export function createRenderer(canvas) {
   const particles = [];
   /** @type {Array<{x:number,y:number,angle:number,roll:number,life:number}>} */
   const ghosts = [];
+  /** @type {Array<{x:number,y:number,r:number,grow:number,life:number,max:number,color:string,width:number}>} */
+  const rings = [];
+  /** @type {Array<{x:number,y:number,text:string,life:number,color:string,vy:number}>} */
+  const numbers = [];
+  /** @type {Map<string, number>} ship id -> seconds of white hit flash left */
+  const flashes = new Map();
   let shake = 0;
+  let damageVignette = 0;
   let lastTime = performance.now();
+  let time = 0;
 
   function resize() {
     const dpr = window.devicePixelRatio || 1;
@@ -43,21 +54,71 @@ export function createRenderer(canvas) {
   resize();
 
   /**
+   * @param {number} x @param {number} y @param {string} color @param {number} count
+   * @param {number} speedMin @param {number} speedMax @param {number} life @param {number} size
+   */
+  function burst(x, y, color, count, speedMin, speedMax, life, size) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * TAU;
+      const sp = speedMin + Math.random() * (speedMax - speedMin);
+      const l = life * (0.6 + Math.random() * 0.4);
+      particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: l, max: l, size, color });
+    }
+  }
+
+  /**
    * React to sim events with visual effects.
    * @param {import('../core/events.js').GameEvent} e
    * @param {import('../sim/world.js').World} world
    */
   function onEvent(e, world) {
     const ship = world.ships.find((s) => s.id === e.id);
-    if (e.type === 'dashDodge' && ship) {
-      ghosts.push({ x: ship.x, y: ship.y, angle: ship.angle, roll: 1, life: 0.25 });
-    } else if (e.type === 'bump') {
-      shake = Math.min(10, shake + e.strength / 60);
-      for (let i = 0; i < 10; i++) {
-        const a = Math.random() * TAU;
-        const sp = 40 + Math.random() * 120;
-        particles.push({ x: e.x, y: e.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.4, max: 0.4, size: 2, color: '#c9b8a3' });
+    const isPlayer = e.id === world.playerId;
+    switch (e.type) {
+      case 'dashDodge':
+        if (ship) ghosts.push({ x: ship.x, y: ship.y, angle: ship.angle, roll: 1, life: 0.25 });
+        break;
+      case 'bump':
+        shake = Math.min(10, shake + e.strength / 60);
+        burst(e.x, e.y, '#c9b8a3', 10, 40, 160, 0.4, 2);
+        break;
+      case 'shot':
+        if (e.kind === 'rail') {
+          rings.push({ x: e.x, y: e.y, r: 4, grow: 160, life: 0.18, max: 0.18, color: '#bfefff', width: 2 });
+          if (e.id === world.playerId) shake = Math.min(12, shake + 3);
+        } else if (e.kind === 'heavySlug') {
+          burst(e.x, e.y, '#ffe2a0', 4, 60, 140, 0.12, 2);
+        }
+        break;
+      case 'hit': {
+        const color = LAYER_COLORS[/** @type {'barrier'|'shield'|'hull'} */ (e.layer)] ?? '#ffffff';
+        if (e.layer === 'shield' || e.layer === 'barrier') {
+          rings.push({ x: ship?.x ?? e.x, y: ship?.y ?? e.y, r: (ship?.flight.bodyRadius ?? 14) + 4, grow: 20, life: 0.18, max: 0.18, color, width: 2 });
+        } else {
+          burst(e.x, e.y, '#ffb36b', 6, 60, 200, 0.25, 2);
+        }
+        flashes.set(e.id, 0.08);
+        if (e.amount > 0) {
+          numbers.push({ x: e.x + (Math.random() - 0.5) * 10, y: e.y - 10, text: String(Math.round(e.amount)), life: 0.7, color, vy: -50 });
+        }
+        if (isPlayer) {
+          shake = Math.min(14, shake + 2 + e.amount / 10);
+          damageVignette = Math.min(1, damageVignette + (e.layer === 'hull' ? 0.6 : 0.25));
+        } else if (e.kind === 'rail' || e.kind === 'heavySlug') {
+          shake = Math.min(10, shake + 1.5);
+        }
+        break;
       }
+      case 'destroyed':
+        burst(e.x, e.y, '#ffb347', 26, 60, 320, 0.7, 3);
+        burst(e.x, e.y, '#ff5e3a', 16, 30, 180, 0.9, 4);
+        burst(e.x, e.y, '#d6e2f5', 10, 100, 400, 0.35, 2);
+        rings.push({ x: e.x, y: e.y, r: 8, grow: 260, life: 0.4, max: 0.4, color: '#ffd9a0', width: 3 });
+        shake = Math.min(18, shake + (isPlayer ? 14 : 5));
+        break;
+      case 'chargeReady':
+        if (ship) rings.push({ x: ship.x, y: ship.y, r: 26, grow: -40, life: 0.2, max: 0.2, color: '#bfefff', width: 2 });
+        break;
     }
   }
 
@@ -70,6 +131,7 @@ export function createRenderer(canvas) {
     const now = performance.now();
     const frameDt = Math.min(0.05, (now - lastTime) / 1000);
     lastTime = now;
+    time += frameDt;
 
     const player = world.ships.find((s) => s.id === world.playerId);
     if (!player) return;
@@ -77,6 +139,7 @@ export function createRenderer(canvas) {
     const py = lerp(player.prev.y, player.y, alpha);
 
     shake = Math.max(0, shake - frameDt * 30);
+    damageVignette = Math.max(0, damageVignette - frameDt * 2);
     const camX = px + (Math.random() - 0.5) * shake;
     const camY = py + (Math.random() - 0.5) * shake;
 
@@ -86,37 +149,18 @@ export function createRenderer(canvas) {
     ctx.translate(width / 2 - camX, height / 2 - camY);
 
     for (const a of world.asteroids) drawAsteroid(a);
-
+    drawProjectiles(world, alpha);
     updateAndDrawParticles(frameDt);
-    for (let i = ghosts.length - 1; i >= 0; i--) {
-      const g = ghosts[i];
-      g.life -= frameDt;
-      if (g.life <= 0) { ghosts.splice(i, 1); continue; }
-      ctx.save();
-      ctx.globalAlpha = (g.life / 0.25) * 0.35;
-      drawShip(ctx, g.x, g.y, g.angle, g.roll, { thrusting: false, boosting: false });
-      ctx.restore();
-    }
+    drawGhosts(frameDt);
 
     for (const ship of world.ships) {
+      if (!ship.alive) continue;
       const x = lerp(ship.prev.x, ship.x, alpha);
       const y = lerp(ship.prev.y, ship.y, alpha);
       const angle = lerpAngle(ship.prev.angle, ship.angle, alpha);
-      emitEngineParticles(ship, x, y, angle);
-      const forwardThrust = ship.fx.thrusting && ship.fx.thrustX * Math.cos(angle) + ship.fx.thrustY * Math.sin(angle) > 0.3;
-      drawShip(ctx, x, y, angle, rollFactor(ship), { thrusting: forwardThrust, boosting: ship.boost.active });
-
-      if (debug.showHitbox) {
-        ctx.strokeStyle = ship.spin.timer > 0 ? '#ff5cf0' : '#4dfcff';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.arc(x, y, getHitRadius(ship), 0, TAU);
-        ctx.stroke();
-        ctx.strokeStyle = 'rgba(255,255,255,0.25)';
-        ctx.beginPath();
-        ctx.arc(x, y, ship.flight.bodyRadius, 0, TAU);
-        ctx.stroke();
-      }
+      drawOneShip(ship, x, y, angle);
+      if (ship.team === 'enemy') drawEnemyBars(ship, x, y, world.tick);
+      if (debug.showHitbox) drawHitbox(ship, x, y);
       if (debug.showVelocity) {
         ctx.strokeStyle = '#ffd166';
         ctx.beginPath();
@@ -125,9 +169,196 @@ export function createRenderer(canvas) {
         ctx.stroke();
       }
     }
+
+    drawRings(frameDt);
+    drawNumbers(frameDt);
     ctx.restore();
 
-    drawHud(ctx, width, height, player);
+    if (damageVignette > 0) drawVignette();
+    drawHud(ctx, width, height, player, world);
+  }
+
+  /**
+   * @param {import('../sim/entities.js').Ship} ship
+   * @param {number} x @param {number} y @param {number} angle
+   */
+  function drawOneShip(ship, x, y, angle) {
+    emitEngineParticles(ship, x, y, angle);
+    const forwardThrust = ship.fx.thrusting && ship.fx.thrustX * Math.cos(angle) + ship.fx.thrustY * Math.sin(angle) > 0.3;
+    const fx = { thrusting: forwardThrust, boosting: ship.boost.active };
+    const roll = rollFactor(ship);
+
+    if (ship.dataId === 'dummy') drawDummy(ctx, x, y, time);
+    else if (ship.dataId === 'raider') drawRaider(ctx, x, y, angle, roll, fx);
+    else drawShip(ctx, x, y, angle, roll, fx);
+
+    // White flash on hit.
+    const flash = flashes.get(ship.id) ?? 0;
+    if (flash > 0) {
+      flashes.set(ship.id, flash - 1 / 60);
+      ctx.save();
+      ctx.globalAlpha = 0.55;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(x, y, ship.flight.bodyRadius, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Charged-shot glow at the nose, growing while charging; a ring when ready.
+    if (ship.fx.charging > 0) {
+      const nx = x + Math.cos(angle) * 22;
+      const ny = y + Math.sin(angle) * 22;
+      const c = ship.fx.charging;
+      ctx.save();
+      ctx.globalAlpha = 0.35 + c * 0.6;
+      ctx.fillStyle = c >= 1 ? '#e8fbff' : '#7fd8ff';
+      ctx.beginPath();
+      ctx.arc(nx, ny, 2 + c * 5 + (c >= 1 ? Math.sin(time * 30) : 0), 0, TAU);
+      ctx.fill();
+      if (c >= 1) {
+        ctx.strokeStyle = '#bfefff';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(x, y, 24, 0, TAU);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  /**
+   * Small barrier/shield/hull bars over enemies (shown after they take damage).
+   * @param {import('../sim/entities.js').Ship} ship @param {number} x @param {number} y @param {number} tick
+   */
+  function drawEnemyBars(ship, x, y, tick) {
+    const h = ship.health;
+    const recentlyHit = h.lastHitTick >= 0 && tick - h.lastHitTick < 60 * 4;
+    if (!recentlyHit && h.hull >= h.hullMax && h.shield >= h.shieldMax) return;
+    const w = 36;
+    let by = y - ship.flight.bodyRadius - 14;
+    if (h.shieldMax > 0) {
+      bar(x - w / 2, by, w, 3, h.shield / h.shieldMax, LAYER_COLORS.shield);
+      by += 4;
+    }
+    bar(x - w / 2, by, w, 3, h.hull / h.hullMax, LAYER_COLORS.hull);
+    if (h.barrier > 0) bar(x - w / 2, by - 8, w, 3, 1, LAYER_COLORS.barrier);
+  }
+
+  /** @param {number} x @param {number} y @param {number} w @param {number} h @param {number} frac @param {string} color */
+  function bar(x, y, w, h, frac, color) {
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, w * clamp(frac, 0, 1), h);
+  }
+
+  /** @param {import('../sim/entities.js').Ship} ship @param {number} x @param {number} y */
+  function drawHitbox(ship, x, y) {
+    ctx.strokeStyle = ship.spin.timer > 0 ? '#ff5cf0' : '#4dfcff';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(x, y, getHitRadius(ship), 0, TAU);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+    ctx.beginPath();
+    ctx.arc(x, y, ship.flight.bodyRadius, 0, TAU);
+    ctx.stroke();
+  }
+
+  /** @param {import('../sim/world.js').World} world @param {number} alpha */
+  function drawProjectiles(world, alpha) {
+    for (const p of world.projectiles) {
+      const x = lerp(p.prevX, p.x, alpha);
+      const y = lerp(p.prevY, p.y, alpha);
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(p.angle);
+      if (p.shotKind === 'rail') {
+        const g = ctx.createLinearGradient(-90, 0, 6, 0);
+        g.addColorStop(0, 'rgba(120,220,255,0)');
+        g.addColorStop(1, 'rgba(230,252,255,1)');
+        ctx.fillStyle = g;
+        ctx.fillRect(-90, -2.5, 96, 5);
+      } else if (p.shotKind === 'heavySlug') {
+        ctx.fillStyle = '#ffe2a0';
+        ctx.fillRect(-12, -3.5, 18, 7);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, -2, 6, 4);
+      } else if (p.shotKind === 'slug') {
+        ctx.fillStyle = '#fff1c4';
+        ctx.fillRect(-8, -1.5, 12, 3);
+      } else {
+        // Enemy bolt: small orange = normal damage (telegraph language).
+        ctx.fillStyle = 'rgba(255,140,60,0.35)';
+        ctx.beginPath();
+        ctx.arc(0, 0, p.radius + 3, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = '#ff9a3c';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, p.radius + 3, p.radius, 0, 0, TAU);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  /** @param {number} dt */
+  function drawGhosts(dt) {
+    for (let i = ghosts.length - 1; i >= 0; i--) {
+      const g = ghosts[i];
+      g.life -= dt;
+      if (g.life <= 0) { ghosts.splice(i, 1); continue; }
+      ctx.save();
+      ctx.globalAlpha = (g.life / 0.25) * 0.35;
+      drawShip(ctx, g.x, g.y, g.angle, g.roll, { thrusting: false, boosting: false });
+      ctx.restore();
+    }
+  }
+
+  /** @param {number} dt */
+  function drawRings(dt) {
+    for (let i = rings.length - 1; i >= 0; i--) {
+      const r = rings[i];
+      r.life -= dt;
+      if (r.life <= 0) { rings.splice(i, 1); continue; }
+      r.r = Math.max(1, r.r + r.grow * dt);
+      ctx.save();
+      ctx.globalAlpha = r.life / r.max;
+      ctx.strokeStyle = r.color;
+      ctx.lineWidth = r.width;
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, r.r, 0, TAU);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  /** @param {number} dt */
+  function drawNumbers(dt) {
+    ctx.save();
+    ctx.font = '700 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.textAlign = 'center';
+    for (let i = numbers.length - 1; i >= 0; i--) {
+      const n = numbers[i];
+      n.life -= dt;
+      if (n.life <= 0) { numbers.splice(i, 1); continue; }
+      n.y += n.vy * dt;
+      ctx.globalAlpha = clamp(n.life / 0.35, 0, 1);
+      ctx.fillStyle = 'rgba(0,0,0,0.6)';
+      ctx.fillText(n.text, n.x + 1, n.y + 1);
+      ctx.fillStyle = n.color;
+      ctx.fillText(n.text, n.x, n.y);
+    }
+    ctx.restore();
+  }
+
+  function drawVignette() {
+    const g = ctx.createRadialGradient(width / 2, height / 2, Math.min(width, height) * 0.35, width / 2, height / 2, Math.max(width, height) * 0.7);
+    g.addColorStop(0, 'rgba(255,40,60,0)');
+    g.addColorStop(1, `rgba(255,40,60,${0.35 * damageVignette})`);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, width, height);
   }
 
   /**
@@ -206,6 +437,7 @@ export function createRenderer(canvas) {
     if (!ship.fx.thrusting) return;
     const boosting = ship.boost.active;
     const count = boosting ? 3 : 1;
+    const isEnemy = ship.team === 'enemy';
     // Exhaust comes out opposite to the direction the ship is accelerating.
     const back = Math.atan2(-ship.fx.thrustY, -ship.fx.thrustX);
     for (let i = 0; i < count; i++) {
@@ -219,7 +451,7 @@ export function createRenderer(canvas) {
         life: boosting ? 0.3 : 0.18,
         max: boosting ? 0.3 : 0.18,
         size: boosting ? 3 : 2,
-        color: boosting ? '#ffb347' : '#4dd8ff',
+        color: boosting ? '#ffb347' : isEnemy ? '#ff7a5c' : '#4dd8ff',
       });
     }
   }

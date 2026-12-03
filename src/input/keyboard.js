@@ -62,6 +62,14 @@ export function createInput(keybinds, aimSurface, hooks = {}) {
   // Releasing keys while the window is unfocused would leave them "stuck".
   window.addEventListener('blur', () => held.clear());
 
+  // Mouse buttons act like keys named Mouse0 (left), Mouse1 (middle), Mouse2 (right).
+  aimSurface.addEventListener('mousedown', (e) => {
+    held.add(`Mouse${e.button}`);
+    hooks.onAction?.('pointerDown');
+  });
+  window.addEventListener('mouseup', (e) => held.delete(`Mouse${e.button}`));
+  aimSurface.addEventListener('contextmenu', (e) => e.preventDefault());
+
   aimSurface.addEventListener('mousemove', (e) => {
     const rect = aimSurface.getBoundingClientRect();
     const dx = e.clientX - rect.left - rect.width / 2;
@@ -88,6 +96,8 @@ export function createInput(keybinds, aimSurface, hooks = {}) {
       cmd.brake = isHeld('brake');
       cmd.dodge = pendingDodge;
       pendingDodge = null;
+      cmd.fire = isHeld('fire');
+      cmd.charge = isHeld('charge');
       return cmd;
     },
   };

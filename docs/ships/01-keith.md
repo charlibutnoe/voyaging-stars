@@ -95,3 +95,7 @@ Release when full: **press E** instead of the normal skill to perform **"Breakaw
 - **Enemy ultimates:** elite enemies and bosses have ultimates. Boss ultimates are flashy;
   elite ultimates are less flashy.
   AI-flown party ships save their ultimate for the player; remote trigger via number + Q (see 03-combat-flight.md).
+
+## Implementation note (M2) [NOTE, provisional]
+"Hold left click" can't mean both auto-fire and charge. Built as: **hold left click = auto-fire the 4-step chain**,
+**hold right click then release = Rail Lance** (charged shot). Owner to confirm after playing.

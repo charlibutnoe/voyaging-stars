@@ -1,0 +1,57 @@
+{
+  "id": "raider",
+  "name": "Raider",
+  "faction": "bandits",
+  "team": "enemy",
+  "flight": {
+    "turnRate": 5,
+    "thrustAccel": 520,
+    "maxSpeed": 290,
+    "drag": 0.4,
+    "overSpeedDrag": 3,
+    "boostSpeedMult": 1.4,
+    "boostAccelMult": 1.5,
+    "boostMax": 60,
+    "boostDrain": 30,
+    "boostRegen": 20,
+    "boostRegenDelay": 1,
+    "brakeDrag": 2,
+    "dashImpulse": 400,
+    "dashDuration": 0.15,
+    "spinDuration": 0.4,
+    "spinHitboxScale": 0.5,
+    "dodgeCharges": 1,
+    "dodgeRecharge": 4,
+    "hitboxRadius": 13,
+    "bodyRadius": 14
+  },
+  "combat": {
+    "hull": 60,
+    "shield": 0,
+    "shieldRegenDelay": 3,
+    "shieldRegenRate": 0
+  },
+  "primary": {
+    "muzzle": 16,
+    "chainResetTime": 1,
+    "chain": [
+      {
+        "projectiles": 1,
+        "spacing": 0,
+        "damage": 10,
+        "speed": 520,
+        "delay": 0.12,
+        "radius": 4,
+        "kind": "bolt"
+      }
+    ]
+  },
+  "ai": {
+    "type": "raider",
+    "engageRange": 480,
+    "burstShots": 3,
+    "burstCooldown": 0.9,
+    "breakOffTime": 1.4,
+    "aimJitter": 0.08
+  }
+}

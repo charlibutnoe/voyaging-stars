@@ -66,3 +66,79 @@ export function drawShip(ctx, x, y, angle, roll, fx) {
   }
   ctx.restore();
 }
+
+/**
+ * Bandit Raider: a red, forward-swept light fighter.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {number} x @param {number} y @param {number} angle @param {number} roll
+ * @param {{ thrusting: boolean, boosting: boolean }} fx
+ */
+export function drawRaider(ctx, x, y, angle, roll, fx) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.scale(1, Math.max(0.12, Math.abs(roll)));
+  if (fx.thrusting) {
+    ctx.fillStyle = fx.boosting ? 'rgba(255,170,80,0.9)' : 'rgba(255,110,80,0.75)';
+    ctx.beginPath();
+    ctx.moveTo(-10, -3);
+    ctx.lineTo(fx.boosting ? -30 : -20, 0);
+    ctx.lineTo(-10, 3);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.beginPath();
+  ctx.moveTo(18, 0);
+  ctx.lineTo(-2, -4);
+  ctx.lineTo(6, -14);
+  ctx.lineTo(-4, -14);
+  ctx.lineTo(-12, -4);
+  ctx.lineTo(-10, 0);
+  ctx.lineTo(-12, 4);
+  ctx.lineTo(-4, 14);
+  ctx.lineTo(6, 14);
+  ctx.lineTo(-2, 4);
+  ctx.closePath();
+  const g = ctx.createLinearGradient(0, -14, 0, 14);
+  g.addColorStop(0, '#ff7a6b');
+  g.addColorStop(1, '#8c1f2b');
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,200,180,0.4)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.fillStyle = '#ffd166';
+  ctx.beginPath();
+  ctx.arc(4, 0, 2.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+/**
+ * Target dummy: a floating octagonal buoy.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {number} x @param {number} y @param {number} time seconds, for the slow spin
+ */
+export function drawDummy(ctx, x, y, time) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(time * 0.4);
+  ctx.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const px = Math.cos(a) * 18;
+    const py = Math.sin(a) * 18;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fillStyle = '#2c3446';
+  ctx.fill();
+  ctx.strokeStyle = '#e8a33d';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(0, 0, 7, 0, Math.PI * 2);
+  ctx.fillStyle = '#e8a33d';
+  ctx.fill();
+  ctx.restore();
+}

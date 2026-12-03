@@ -72,3 +72,7 @@ enemy design, then architecture (data schemas, engine-agnostic sim) and the buil
   asteroids, HUD, live tuning panel. Brake moved from Ctrl to **X** (Ctrl+W closes the browser tab).
 - **M1 revised after owner playtest:** 2D controls switched to twin-stick (WASD screen movement, mouse aims,
   Space+direction dash, Space spin). A/D rotation kept for the future 3D/VR version.
+- **M2 done** (shooting & damage): Keith's 4-step Relic Autocannon chain (hold LMB) and Rail Lance (hold RMB, release),
+  projectiles with swept hits and pierce, barrier/shield/hull layers with shield regen, Raiders (hit-and-run AI),
+  respawning target dummies, player respawn, hit flashes, damage numbers, enemy bars, screen shake, synthesized sound (N toggles),
+  debug: spawn Raiders, god mode. 25 tests passing.

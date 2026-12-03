@@ -4,7 +4,7 @@
 import { TAU } from '../core/math.js';
 
 /**
- * Flight stats come from ship data (src/data/ships/*.json -> "flight").
+ * Flight stats come from ship data (src/data/.../*.json -> "flight").
  * The ship keeps a reference, so the debug panel can tune them live.
  * @typedef {Object} FlightStats
  * @property {number} turnRate          how fast the ship rotates toward the cursor (radians/s)
@@ -30,30 +30,124 @@ import { TAU } from '../core/math.js';
  */
 
 /**
- * @param {string} id
- * @param {{ id: string, name: string, flight: FlightStats }} shipData
- * @param {number} x @param {number} y @param {number} angle
+ * @typedef {Object} CombatStats
+ * @property {number} hull              red health; does not regenerate on its own
+ * @property {number} shield            yellow shield; regenerates after a delay
+ * @property {number} shieldRegenDelay  seconds without damage before shield regen starts
+ * @property {number} shieldRegenRate   shield regained per second
  */
-export function createShip(id, shipData, x, y, angle) {
+
+/**
+ * @typedef {Object} ShotSpec
+ * @property {number} projectiles  how many projectiles side by side
+ * @property {number} spacing      px between side-by-side projectiles
+ * @property {number} damage
+ * @property {number} speed
+ * @property {number} [delay]      seconds until the next chain step may fire
+ * @property {number} radius
+ * @property {string} kind         visual/audio kind: slug, heavySlug, rail, bolt
+ * @property {number} [knockback]  px/s pushed into the target on hit
+ * @property {number} [pierce]     how many targets it can pass through
+ */
+
+/**
+ * @typedef {Object} PrimaryWeapon
+ * @property {number} muzzle          px from ship centre where shots spawn
+ * @property {number} chainResetTime  seconds without firing before the chain restarts at step 1
+ * @property {ShotSpec[]} chain
+ * @property {ShotSpec & { chargeTime: number, cooldown: number }} [charged]
+ */
+
+/**
+ * @typedef {Object} ShipData
+ * @property {string} id
+ * @property {string} name
+ * @property {string} [team]
+ * @property {FlightStats} flight
+ * @property {CombatStats} [combat]
+ * @property {PrimaryWeapon} [primary]
+ * @property {Record<string, any>} [ai]
+ * @property {number} [respawn]
+ */
+
+const DEFAULT_COMBAT = { hull: 100, shield: 0, shieldRegenDelay: 3, shieldRegenRate: 0 };
+
+/**
+ * @param {string} id
+ * @param {ShipData} shipData
+ * @param {number} x @param {number} y @param {number} angle
+ * @param {'player' | 'enemy'} team
+ */
+export function createShip(id, shipData, x, y, angle, team) {
   const flight = shipData.flight;
+  const combat = shipData.combat ?? DEFAULT_COMBAT;
   return {
     id,
     kind: /** @type {'ship'} */ ('ship'),
     dataId: shipData.id,
     name: shipData.name,
+    team,
+    data: shipData,
     flight,
     x, y, vx: 0, vy: 0,
     angle,
     prev: { x, y, angle },
+    alive: true,
     boost: { meter: flight.boostMax, regenTimer: 0, active: false },
     dodge: { charges: flight.dodgeCharges, rechargeTimer: 0, dashTimer: 0 },
     spin: { timer: 0 },
+    // Damage layers (docs/03-combat-flight.md): blue barrier -> yellow shield -> red hull.
+    health: {
+      barrier: 0,
+      shield: combat.shield,
+      shieldMax: combat.shield,
+      hull: combat.hull,
+      hullMax: combat.hull,
+      shieldRegenTimer: 0,
+      lastHitTick: -1,
+    },
+    weapon: { cooldown: 0, chainStep: 0, chainResetTimer: 0, chargeTimer: 0, chargeReadySent: false },
+    /** Free-form state owned by the AI system. */
+    /** @type {Record<string, any>} */
+    brain: {},
     // Visual hints for the renderer (the sim does not draw anything).
-    fx: { thrusting: false, thrustX: 0, thrustY: 0, braking: false },
+    fx: { thrusting: false, thrustX: 0, thrustY: 0, braking: false, charging: 0 },
   };
 }
 
 /** @typedef {ReturnType<typeof createShip>} Ship */
+
+/**
+ * @param {string} id
+ * @param {Ship} owner
+ * @param {ShotSpec} spec
+ * @param {number} x @param {number} y @param {number} angle
+ */
+export function createProjectile(id, owner, spec, x, y, angle) {
+  return {
+    id,
+    kind: /** @type {'projectile'} */ ('projectile'),
+    ownerId: owner.id,
+    team: owner.team,
+    shotKind: spec.kind,
+    x, y,
+    prevX: x, prevY: y,
+    vx: Math.cos(angle) * spec.speed,
+    vy: Math.sin(angle) * spec.speed,
+    angle,
+    radius: spec.radius,
+    damage: spec.damage,
+    knockback: spec.knockback ?? 0,
+    pierceLeft: spec.pierce ?? 1,
+    /** ids already hit (piercing shots must not hit the same target twice) */
+    /** @type {string[]} */
+    hitIds: [],
+    life: 1.6,
+    alive: true,
+  };
+}
+
+/** @typedef {ReturnType<typeof createProjectile>} Projectile */
 
 /**
  * @param {string} id

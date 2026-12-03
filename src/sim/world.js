@@ -7,30 +7,72 @@ import { idleCommand } from './commands.js';
 import { createAsteroid, createShip } from './entities.js';
 import { updateShipMovement } from './systems/movement.js';
 import { resolveAsteroidCollisions } from './systems/collisions.js';
+import { updateWeapons } from './systems/weapons.js';
+import { updateProjectiles } from './systems/projectiles.js';
+import { updateShields } from './systems/damage.js';
+import { runEnemyAI } from './ai/enemyAI.js';
+import { setupArena, updateArena } from './arena.js';
 
 /**
- * @param {{ seed: number, playerShip: { id: string, name: string, flight: import('./entities.js').FlightStats } }} opts
+ * @param {{
+ *   seed: number,
+ *   playerShip: import('./entities.js').ShipData,
+ *   catalog?: Record<string, import('./entities.js').ShipData>,
+ *   arena?: boolean,
+ *   asteroids?: number,
+ * }} opts
  */
-export function createWorld({ seed, playerShip }) {
+export function createWorld({ seed, playerShip, catalog = {}, arena = false, asteroids = 70 }) {
   const rng = createRng(seed);
-  const player = createShip('player', playerShip, 0, 0, -Math.PI / 2);
+  const player = createShip('player', playerShip, 0, 0, -Math.PI / 2, 'player');
 
   const world = {
     seed,
     rng,
     tick: 0,
+    nextId: 1,
     playerId: player.id,
+    catalog,
     /** @type {Array<import('./entities.js').Ship>} */
     ships: [player],
+    /** @type {Array<import('./entities.js').Projectile>} */
+    projectiles: [],
     /** @type {Array<import('./entities.js').Asteroid>} */
     asteroids: [],
     /** Events produced during the last tick(s); drained by main.js. */
     /** @type {Array<import('../core/events.js').GameEvent>} */
     events: [],
+    /** Debug rules (god mode). */
+    rules: { invulnerableIds: /** @type {Set<string>} */ (new Set()) },
+    /** @type {ReturnType<typeof makeArenaState> | null} */
+    arena: null,
+    /**
+     * Create a ship from the catalog and add it to the world.
+     * @param {string} dataId @param {number} x @param {number} y @param {'player' | 'enemy'} team
+     */
+    spawnShip(dataId, x, y, team) {
+      const data = world.catalog[dataId];
+      if (!data) throw new Error(`unknown ship data: ${dataId}`);
+      const ship = createShip(`${dataId}${world.nextId++}`, data, x, y, 0, team);
+      world.ships.push(ship);
+      return ship;
+    },
   };
 
-  populateAsteroids(world, 70);
+  populateAsteroids(world, asteroids);
+  if (arena) setupArena(world);
   return world;
+}
+
+/** Only used for the type of world.arena. */
+function makeArenaState() {
+  return {
+    dummyTimers: /** @type {number[]} */ ([]),
+    dummyIds: /** @type {Array<string | null>} */ ([]),
+    raiderTimer: 0,
+    autoRaiders: true,
+    playerRespawnTimer: 0,
+  };
 }
 
 /** @typedef {ReturnType<typeof createWorld>} World */
@@ -44,7 +86,7 @@ function populateAsteroids(world, count) {
   let attempts = 0;
   while (world.asteroids.length < count && attempts < count * 20) {
     attempts++;
-    const dist = rng.range(350, 2600);
+    const dist = rng.range(550, 2600);
     const ang = rng.range(0, TAU);
     const radius = rng.range(18, 70);
     const x = Math.cos(ang) * dist;
@@ -60,7 +102,8 @@ function populateAsteroids(world, count) {
 /**
  * Advance the world by one fixed step.
  * @param {World} world
- * @param {Record<string, import('./commands.js').Command>} commands  keyed by ship id
+ * @param {Record<string, import('./commands.js').Command>} commands  keyed by ship id (players);
+ *        ships without a command are driven by their AI (if any)
  * @param {number} dt
  */
 export function tickWorld(world, commands, dt) {
@@ -70,12 +113,23 @@ export function tickWorld(world, commands, dt) {
     ship.prev.x = ship.x;
     ship.prev.y = ship.y;
     ship.prev.angle = ship.angle;
-    const cmd = commands[ship.id] ?? idleCommand();
+    if (!ship.alive) continue;
+
+    const cmd = commands[ship.id] ?? (ship.data.ai ? runEnemyAI(world, ship) : idleCommand());
     updateShipMovement(ship, cmd, dt, world.events);
+    updateWeapons(world, ship, cmd, dt);
+    updateShields(ship, dt);
     resolveAsteroidCollisions(ship, world.asteroids, world.events);
   }
 
+  updateProjectiles(world, dt);
+
+  // Destroyed enemies leave the world; the player stays (and respawns via the arena).
+  world.ships = world.ships.filter((s) => s.alive || s.id === world.playerId);
+
   for (const a of world.asteroids) a.angle += a.spin * dt;
+
+  updateArena(world, dt);
 }
 
 /** @param {World} world */

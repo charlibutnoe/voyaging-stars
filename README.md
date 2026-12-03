@@ -12,16 +12,19 @@ python3 -m http.server 8000
 
 Then open http://localhost:8000.
 
-## Controls (M1 flight sandbox)
+## Controls
 | Key | Action |
 |---|---|
 | W / A / S / D | Move up / left / down / right |
 | Mouse | Aim (the ship turns toward the cursor) |
+| Left mouse (hold) | Fire Keith's cannon chain |
+| Right mouse (hold, release) | Charge and fire the Rail Lance |
 | Shift | Boost (uses the meter) |
 | X | Brake |
 | Space + a direction | Dash dodge that way (uses a dodge charge) |
 | Space | Spin dodge: barrel roll that halves your hitbox for a moment |
-| ` (backtick) | Tuning panel: change flight numbers live, then "Copy values" |
+| N | Sound on/off |
+| ` (backtick) | Tuning panel: flight numbers, god mode, spawn Raiders |
 
 Key bindings are in `src/data/keybinds.json`. Ship flight numbers are in `src/data/ships/keith.json`.
 

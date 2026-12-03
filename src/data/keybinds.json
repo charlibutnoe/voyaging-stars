@@ -1,5 +1,5 @@
 {
-  "_note": "Key codes from KeyboardEvent.code. Brake is X, not Ctrl: Ctrl+W closes the browser tab and cannot be blocked.",
+  "_note": "Key codes from KeyboardEvent.code; Mouse0 = left button, Mouse2 = right button. Brake is X, not Ctrl: Ctrl+W closes the browser tab and cannot be blocked.",
   "up": [
     "KeyW",
     "ArrowUp"
@@ -28,5 +28,14 @@
   ],
   "toggleDebug": [
     "Backquote"
+  ],
+  "fire": [
+    "Mouse0"
+  ],
+  "charge": [
+    "Mouse2"
+  ],
+  "toggleSound": [
+    "KeyN"
   ]
 }
