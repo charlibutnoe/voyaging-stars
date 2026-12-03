@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Solar Vanguard — 2D Space Dogfighter</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- In-Flight HUD -->
+  <div id="hud" class="hidden">
+    <div id="hud-top-left" class="glass-panel">
+      <div class="ship-header">
+        <span class="ship-badge">TERRAN CORVETTE</span>
+        <span class="ship-name">BETTY MK-II</span>
+      </div>
+
+      <div class="stat-bars">
+        <div class="bar-row">
+          <span class="bar-label label-shield">SHD</span>
+          <div class="bar-track">
+            <div id="bar-shield" class="bar-fill fill-shield" style="width: 100%"></div>
+          </div>
+          <span id="val-shield" class="bar-val">80/80</span>
+        </div>
+        <div class="bar-row">
+          <span class="bar-label label-hull">HUL</span>
+          <div class="bar-track">
+            <div id="bar-hull" class="bar-fill fill-hull" style="width: 100%"></div>
+          </div>
+          <span id="val-hull" class="bar-val">100/100</span>
+        </div>
+        <div class="bar-row">
+          <span class="bar-label label-boost">BST</span>
+          <div class="bar-track">
+            <div id="bar-boost" class="bar-fill fill-boost" style="width: 100%"></div>
+          </div>
+          <span id="val-boost" class="bar-val">100%</span>
+        </div>
+      </div>
+
+      <div class="resource-grid">
+        <div class="res-item">
+          <span class="res-label">CREDITS</span>
+          <span id="val-credits" class="res-val accent-amber">0 Cr</span>
+        </div>
+        <div class="res-item">
+          <span class="res-label">CARGO</span>
+          <span class="res-val"><span id="val-cargo">0/14</span> <span id="val-cargo-worth" class="worth-tag">(0 Cr)</span></span>
+        </div>
+        <div class="res-item">
+          <span class="res-label">MISSILES</span>
+          <span id="val-missiles" class="res-val accent-cyan">4/4</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="hud-top-center">
+      <div id="wave-status" class="glass-pill">WAVE 1 / 5</div>
+      <div id="boss-bar-wrap" class="glass-panel hidden">
+        <div id="boss-name" class="boss-title">PIRATE WARLORD — KRAGOR VEX</div>
+        <div class="boss-bars">
+          <div class="bar-track boss-track">
+            <div id="boss-shield" class="bar-fill fill-shield" style="width: 100%"></div>
+          </div>
+          <div class="bar-track boss-track">
+            <div id="boss-hull" class="bar-fill fill-danger" style="width: 100%"></div>
+          </div>
+        </div>
+      </div>
+      <div id="boundary-warn" class="warn-pill hidden">LEAVING THYNOME SECTOR — TURN BACK</div>
+    </div>
+
+    <div id="hud-top-right">
+      <button id="btn-mouse-aim" class="hud-btn" type="button">[M] Mouse Aim: OFF</button>
+      <button id="btn-sound" class="hud-btn" type="button">[N] Audio: ON</button>
+      <button id="btn-pause" class="hud-btn" type="button">[P] Pause</button>
+    </div>
+
+    <div id="comms-toast" class="glass-panel hidden"></div>
+
+    <div id="hud-bottom-center">
+      <div id="dock-prompt" class="dock-pill hidden">PRESS [F] TO DOCK — THYNOME STATION</div>
+      <div id="controls-hint" class="controls-bar">
+        WASD / Arrows: Fly &bull; Shift: Boost &bull; Space: Lasers &bull; E: Missile &bull; Q / Tab: Target &bull; F: Dock &bull; G: Next Wave
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Overlay -->
+  <div id="overlay-title" class="overlay">
+    <div class="modal-card title-card">
+      <div class="eyebrow">THYNOME SECTOR &bull; ORBITAL COMMAND</div>
+      <h1 class="game-title">SOLAR VANGUARD</h1>
+      <p class="game-subtitle">2D Space Dogfighter &bull; Inspired by Galaxy on Fire</p>
+
+      <div class="loop-grid">
+        <div class="loop-item">
+          <div class="loop-num">01</div>
+          <div class="loop-title">DOGFIGHT PIRATES</div>
+          <div class="loop-desc">Engage 5 escalating Vossk &amp; Raider waves with gimbal-assisted lasers and lock-on missiles.</div>
+        </div>
+        <div class="loop-item">
+          <div class="loop-num">02</div>
+          <div class="loop-title">MINE &amp; SALVAGE</div>
+          <div class="loop-desc">Crack mineral asteroids for Iron, Gold, and Void Crystal. Fly close to scoop loot with your tractor beam.</div>
+        </div>
+        <div class="loop-item">
+          <div class="loop-num">03</div>
+          <div class="loop-title">DOCK &amp; UPGRADE</div>
+          <div class="loop-desc">Return to Thynome Station (<span class="key-inline">F</span>) to auto-sell ore, repair armor, and upgrade your ship.</div>
+        </div>
+      </div>
+
+      <div class="controls-sheet">
+        <div class="ctrl-col">
+          <div><span class="key-badge">W / S</span> or <span class="key-badge">&uarr; / &darr;</span> Thrust / Brake</div>
+          <div><span class="key-badge">A / D</span> or <span class="key-badge">&larr; / &rarr;</span> Turn (Strafe in Mouse Aim)</div>
+          <div><span class="key-badge">SHIFT</span> Afterburner Boost</div>
+        </div>
+        <div class="ctrl-col">
+          <div><span class="key-badge">SPACE</span> / <span class="key-badge">LMB</span> Fire Lasers</div>
+          <div><span class="key-badge">E</span> / <span class="key-badge">RMB</span> Fire Homing Missile</div>
+          <div><span class="key-badge">Q / TAB</span> Cycle Target &bull; <span class="key-badge">M</span> Mouse Aim &bull; <span class="key-badge">F</span> Dock</div>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button id="btn-start" class="primary-btn" type="button">UNDOCK &amp; LAUNCH</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Station Hangar Overlay -->
+  <div id="overlay-hangar" class="overlay hidden">
+    <div class="modal-card hangar-card">
+      <div class="hangar-top">
+        <div>
+          <div class="eyebrow">DOCKED AT ORBITAL HUB</div>
+          <h2 class="hangar-title">THYNOME STATION HANGAR</h2>
+        </div>
+        <div class="credits-box">
+          <span class="credits-label">BALANCE</span>
+          <span id="hangar-credits" class="credits-amount">0 Cr</span>
+        </div>
+      </div>
+
+      <div id="hangar-cargo-msg" class="cargo-banner">Cargo bay empty. Mine asteroids or salvage pirates to earn Credits.</div>
+
+      <div class="services-row">
+        <button id="btn-repair" class="service-btn" type="button">Repair Hull</button>
+        <button id="btn-refill-missiles" class="service-btn" type="button">Refill Missiles</button>
+      </div>
+
+      <div id="hangar-upgrades" class="upgrades-grid"></div>
+
+      <div class="modal-actions">
+        <button id="btn-undock" class="primary-btn" type="button">UNDOCK [F / ESC]</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause Overlay -->
+  <div id="overlay-pause" class="overlay hidden">
+    <div class="modal-card compact-card">
+      <div class="eyebrow">FLIGHT COMPUTER STANDBY</div>
+      <h2 class="modal-title">PAUSED</h2>
+      <div class="modal-actions stack-actions">
+        <button id="btn-resume" class="primary-btn" type="button">RESUME FLIGHT</button>
+        <button id="btn-restart-pause" class="secondary-btn" type="button">RESTART MISSION</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory / Game Over Overlay -->
+  <div id="overlay-end" class="overlay hidden">
+    <div class="modal-card compact-card">
+      <div class="eyebrow">MISSION REPORT</div>
+      <h2 id="end-title" class="modal-title">SECTOR SECURED</h2>
+      <p id="end-subtitle" class="end-sub">The Pirate Warlord has been eliminated.</p>
+      <div id="end-stats" class="end-stats-box"></div>
+      <div class="modal-actions stack-actions">
+        <button id="btn-endless" class="primary-btn hidden" type="button">CONTINUE ENDLESS MODE</button>
+        <button id="btn-restart" class="secondary-btn" type="button">PLAY AGAIN</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
