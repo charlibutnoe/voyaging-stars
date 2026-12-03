@@ -36,7 +36,7 @@ test('seeded rng repeats exactly', () => {
 test('same seed and commands give identical worlds (determinism)', () => {
   const w1 = freshWorld();
   const w2 = freshWorld();
-  const script = [cmd({ thrust: 1 }), cmd({ thrust: 1, turn: 1 }), cmd({ boost: true }), cmd({ dodge: 'left' }), cmd({ brake: true })];
+  const script = [cmd({ moveY: -1 }), cmd({ moveX: 1, moveY: -1, aim: 0.5 }), cmd({ boost: true }), cmd({ moveX: -1, dodge: 'dash' }), cmd({ brake: true })];
   for (const c of script) {
     run(w1, c, 30);
     run(w2, c, 30);
@@ -46,18 +46,38 @@ test('same seed and commands give identical worlds (determinism)', () => {
   assert.deepEqual([p1.x, p1.y, p1.vx, p1.vy, p1.angle], [p2.x, p2.y, p2.vx, p2.vy, p2.angle]);
 });
 
-test('thrust moves the ship along its nose', () => {
+test('W moves up the screen regardless of facing', () => {
   const w = freshWorld();
-  const p = getPlayer(w); // starts facing up (angle -PI/2)
-  run(w, cmd({ thrust: 1 }), 30);
+  const p = getPlayer(w);
+  p.angle = 0; // facing right
+  run(w, cmd({ moveY: -1 }), 30);
   assert.ok(p.vy < -50, `expected upward velocity, got vy=${p.vy}`);
   assert.ok(Math.abs(p.vx) < 1e-6);
+});
+
+test('diagonal movement is not faster than straight movement', () => {
+  const straight = freshWorld();
+  const diag = freshWorld();
+  run(straight, cmd({ moveX: 1 }), 240);
+  run(diag, cmd({ moveX: 1, moveY: 1 }), 240);
+  const s = getPlayer(straight);
+  const d = getPlayer(diag);
+  assert.ok(Math.abs(Math.hypot(s.vx, s.vy) - Math.hypot(d.vx, d.vy)) < 2);
+});
+
+test('the ship turns toward the aim angle at its turn rate', () => {
+  const w = freshWorld();
+  const p = getPlayer(w); // starts at -PI/2
+  run(w, cmd({ aim: 0 }), 1);
+  assert.ok(Math.abs(p.angle - (-Math.PI / 2 + p.flight.turnRate / 60)) < 1e-9, 'one tick = one turn-rate step');
+  run(w, cmd({ aim: 0 }), 60);
+  assert.ok(Math.abs(p.angle) < 1e-9, 'reaches the aim and stops there');
 });
 
 test('cruise speed stays near the cap; boost goes faster', () => {
   const w = freshWorld();
   const p = getPlayer(w);
-  run(w, cmd({ thrust: 1 }), 240);
+  run(w, cmd({ moveY: -1 }), 240);
   const cruise = Math.hypot(p.vx, p.vy);
   assert.ok(cruise <= p.flight.maxSpeed * 1.05, `cruise ${cruise}`);
   run(w, cmd({ boost: true }), 60);
@@ -79,8 +99,8 @@ test('boost drains the meter and it regenerates after a delay', () => {
 test('brake slows the ship faster than drifting', () => {
   const drift = freshWorld();
   const brake = freshWorld();
-  run(drift, cmd({ thrust: 1 }), 120);
-  run(brake, cmd({ thrust: 1 }), 120);
+  run(drift, cmd({ moveX: 1 }), 120);
+  run(brake, cmd({ moveX: 1 }), 120);
   run(drift, cmd(), 30);
   run(brake, cmd({ brake: true }), 30);
   const d = getPlayer(drift);
@@ -88,11 +108,11 @@ test('brake slows the ship faster than drifting', () => {
   assert.ok(Math.hypot(b.vx, b.vy) < Math.hypot(d.vx, d.vy) * 0.6);
 });
 
-test('side dodge pushes sideways and uses a charge; charges recharge', () => {
+test('dash dodge goes in the move direction and uses a charge; charges recharge', () => {
   const w = freshWorld();
-  const p = getPlayer(w); // facing up, so its right side is +x
-  run(w, cmd({ dodge: 'right' }), 1);
-  assert.ok(p.vx > 100, `expected rightward dash, vx=${p.vx}`);
+  const p = getPlayer(w);
+  run(w, cmd({ moveX: 1, dodge: 'dash' }), 1);
+  assert.ok(p.vx > 400, `expected a fast rightward dash, vx=${p.vx}`);
   assert.equal(p.dodge.charges, p.flight.dodgeCharges - 1);
   run(w, cmd(), Math.ceil(p.flight.dodgeRecharge / DT) + 2);
   assert.equal(p.dodge.charges, p.flight.dodgeCharges);
@@ -104,7 +124,7 @@ test('no dodge without charges', () => {
   for (let i = 0; i < p.flight.dodgeCharges; i++) run(w, cmd({ dodge: 'spin' }), 1);
   assert.equal(p.dodge.charges, 0);
   const vxBefore = p.vx;
-  run(w, cmd({ dodge: 'right' }), 1);
+  run(w, cmd({ dodge: 'dash' }), 1);
   assert.ok(Math.abs(p.vx - vxBefore) < 1, 'dodge should not fire with zero charges');
 });
 

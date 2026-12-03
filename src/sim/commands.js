@@ -1,17 +1,21 @@
 // @ts-check
-// A Command is everything a pilot (keyboard, party AI, enemy AI, or a remote
+// A Command is everything a pilot (keyboard+mouse, party AI, enemy AI, or a remote
 // co-op player) can ask a ship to do during one tick. The sim never knows who sent it.
+//
+// 2D control scheme (twin-stick): move in screen directions, aim with the cursor.
 
 /**
  * @typedef {Object} Command
- * @property {number} thrust   -1 (reverse) .. 1 (forward)
- * @property {number} turn     -1 (left / counter-clockwise) .. 1 (right / clockwise)
+ * @property {number} moveX    -1 (left) .. 1 (right), screen direction
+ * @property {number} moveY    -1 (up) .. 1 (down), screen direction
+ * @property {number | null} aim  angle (radians) the ship should face; null = keep current facing
  * @property {boolean} boost
  * @property {boolean} brake
- * @property {'left' | 'right' | 'spin' | null} dodge  one-shot: set only on the tick it was pressed
+ * @property {'dash' | 'spin' | null} dodge  one-shot: set only on the tick it was pressed.
+ *           'dash' goes in the current move direction.
  */
 
 /** @returns {Command} */
 export function idleCommand() {
-  return { thrust: 0, turn: 0, boost: false, brake: false, dodge: null };
+  return { moveX: 0, moveY: 0, aim: null, boost: false, brake: false, dodge: null };
 }

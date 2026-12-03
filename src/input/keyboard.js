@@ -1,18 +1,25 @@
 // @ts-check
-// Turns keyboard state into Command objects. All key bindings come from
+// Turns keyboard + mouse state into Command objects. Key bindings come from
 // src/data/keybinds.json, so they can be changed without touching code.
+//
+// 2D twin-stick scheme: WASD move in screen directions, the mouse cursor aims.
+// The camera keeps the player at the screen centre, so the aim angle is simply
+// the direction from the screen centre to the cursor.
 
 import { idleCommand } from '../sim/commands.js';
 
 /**
- * @param {Record<string, string[]>} keybinds
+ * @param {Record<string, string[] | string>} keybinds
+ * @param {HTMLElement} aimSurface element the mouse moves over (the canvas)
  * @param {{ onAction?: (action: string) => void }} [hooks] for non-flight keys (debug toggle, ...)
  */
-export function createKeyboard(keybinds, hooks = {}) {
+export function createInput(keybinds, aimSurface, hooks = {}) {
   /** @type {Set<string>} */
   const held = new Set();
-  /** @type {'left' | 'right' | 'spin' | null} */
+  /** @type {'dash' | 'spin' | null} */
   let pendingDodge = null;
+  /** @type {number | null} */
+  let aimAngle = null;
 
   /** @type {Map<string, string>} key code -> action */
   const actionByCode = new Map();
@@ -22,7 +29,10 @@ export function createKeyboard(keybinds, hooks = {}) {
   }
 
   /** @param {string} action */
-  const isHeld = (action) => (keybinds[action] ?? []).some((c) => held.has(c));
+  const isHeld = (action) => {
+    const codes = keybinds[action];
+    return Array.isArray(codes) && codes.some((c) => held.has(c));
+  };
 
   /** @param {EventTarget | null} target */
   const isTyping = (target) =>
@@ -37,10 +47,9 @@ export function createKeyboard(keybinds, hooks = {}) {
     if (e.repeat) return;
 
     if (action === 'dodge') {
-      // Space + A/D = side dodge, Space alone = spin.
-      const left = isHeld('turnLeft');
-      const right = isHeld('turnRight');
-      pendingDodge = left && !right ? 'left' : right && !left ? 'right' : 'spin';
+      // Space + a direction = dash that way; Space alone = spin.
+      const { x, y } = moveVector();
+      pendingDodge = x !== 0 || y !== 0 ? 'dash' : 'spin';
     } else if (hooks.onAction) {
       hooks.onAction(action);
     }
@@ -53,12 +62,28 @@ export function createKeyboard(keybinds, hooks = {}) {
   // Releasing keys while the window is unfocused would leave them "stuck".
   window.addEventListener('blur', () => held.clear());
 
+  aimSurface.addEventListener('mousemove', (e) => {
+    const rect = aimSurface.getBoundingClientRect();
+    const dx = e.clientX - rect.left - rect.width / 2;
+    const dy = e.clientY - rect.top - rect.height / 2;
+    if (dx !== 0 || dy !== 0) aimAngle = Math.atan2(dy, dx);
+  });
+
+  function moveVector() {
+    return {
+      x: (isHeld('right') ? 1 : 0) - (isHeld('left') ? 1 : 0),
+      y: (isHeld('down') ? 1 : 0) - (isHeld('up') ? 1 : 0),
+    };
+  }
+
   return {
     /** Build this tick's command. One-shot inputs (dodge) are consumed. */
     readCommand() {
       const cmd = idleCommand();
-      cmd.thrust = (isHeld('thrust') ? 1 : 0) - (isHeld('reverse') ? 1 : 0);
-      cmd.turn = (isHeld('turnRight') ? 1 : 0) - (isHeld('turnLeft') ? 1 : 0);
+      const { x, y } = moveVector();
+      cmd.moveX = x;
+      cmd.moveY = y;
+      cmd.aim = aimAngle;
       cmd.boost = isHeld('boost');
       cmd.brake = isHeld('brake');
       cmd.dodge = pendingDodge;

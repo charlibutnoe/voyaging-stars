@@ -1,9 +1,10 @@
 // @ts-check
-// Ship flight: turning, thrust, boost, brake, side dodge, spin dodge, dodge charges.
-// Decided rules (docs/03-combat-flight.md): A/D rotate the ship, no invulnerability
-// frames, spin shrinks the hitbox, side dodge and spin share recharging charges.
+// Ship flight, 2D twin-stick scheme (docs/03-combat-flight.md, revised after M1 playtest):
+// WASD accelerate the ship in screen directions, the ship rotates toward the aim angle,
+// Space + direction = dash dodge, Space alone = spin dodge (hitbox shrink).
+// No invulnerability frames. Dash and spin share recharging charges.
 
-import { approach, clamp, length, wrapAngle } from '../../core/math.js';
+import { clamp, length, wrapAngle } from '../../core/math.js';
 
 /**
  * @param {import('../entities.js').Ship} ship
@@ -16,20 +17,33 @@ export function updateShipMovement(ship, cmd, dt, events) {
 
   updateDodgeCharges(ship, dt);
 
-  // --- Turning: angular speed ramps toward the requested turn rate (gives the ship weight).
-  const targetAngVel = clamp(cmd.turn, -1, 1) * f.turnRate;
-  ship.angVel = approach(ship.angVel, targetAngVel, f.turnAccel * dt);
-  ship.angle = wrapAngle(ship.angle + ship.angVel * dt);
+  // --- Facing: rotate toward the aim angle, limited by the ship's turn rate.
+  if (cmd.aim !== null) {
+    const delta = wrapAngle(cmd.aim - ship.angle);
+    const maxStep = f.turnRate * dt;
+    ship.angle = wrapAngle(ship.angle + clamp(delta, -maxStep, maxStep));
+  }
 
-  const fwdX = Math.cos(ship.angle);
-  const fwdY = Math.sin(ship.angle);
+  // --- Move direction from WASD (normalized so diagonals aren't faster).
+  let dirX = clamp(cmd.moveX, -1, 1);
+  let dirY = clamp(cmd.moveY, -1, 1);
+  const dirLen = length(dirX, dirY);
+  if (dirLen > 1) {
+    dirX /= dirLen;
+    dirY /= dirLen;
+  }
+  const moving = dirLen > 0;
 
-  // --- Boost meter. Boost always pushes forward, even without W.
+  // --- Boost meter. Boost pushes in the move direction, or along the nose if not moving.
   const wantsBoost = cmd.boost && ship.boost.meter > 0;
   if (wantsBoost) {
     if (!ship.boost.active) events.push({ type: 'boostStart', id: ship.id });
     ship.boost.meter = Math.max(0, ship.boost.meter - f.boostDrain * dt);
     ship.boost.regenTimer = f.boostRegenDelay;
+    if (!moving) {
+      dirX = Math.cos(ship.angle);
+      dirY = Math.sin(ship.angle);
+    }
   } else {
     ship.boost.regenTimer -= dt;
     if (ship.boost.regenTimer <= 0) ship.boost.meter += f.boostRegen * dt;
@@ -37,36 +51,27 @@ export function updateShipMovement(ship, cmd, dt, events) {
   ship.boost.meter = clamp(ship.boost.meter, 0, f.boostMax);
   ship.boost.active = wantsBoost;
 
-  // --- Thrust along the nose. Forward thrust stops adding speed at the cap,
-  // so the cap is a real limit (excess speed from dodges/bumps still bleeds off below).
-  const thrust = wantsBoost ? 1 : clamp(cmd.thrust, -1, 1);
+  // --- Thrust. Adds speed in the input direction only up to the cap, so the cap is a real limit.
+  const thrusting = moving || wantsBoost;
   const cap = f.maxSpeed * (wantsBoost ? f.boostSpeedMult : 1);
-  if (thrust > 0) {
-    const accel = f.thrustAccel * (wantsBoost ? f.boostAccelMult : 1) * thrust;
-    const fwdSpeed = ship.vx * fwdX + ship.vy * fwdY;
-    const add = Math.max(0, Math.min(accel * dt, cap - fwdSpeed));
-    ship.vx += fwdX * add;
-    ship.vy += fwdY * add;
-  } else if (thrust < 0) {
-    const accel = f.thrustAccel * f.reverseFactor * thrust;
-    ship.vx += fwdX * accel * dt;
-    ship.vy += fwdY * accel * dt;
+  if (thrusting) {
+    const accel = f.thrustAccel * (wantsBoost ? f.boostAccelMult : 1);
+    const speedAlongDir = ship.vx * dirX + ship.vy * dirY;
+    const add = Math.max(0, Math.min(accel * dt, cap - speedAlongDir));
+    ship.vx += dirX * add;
+    ship.vy += dirY * add;
   }
 
   // --- Dodges (one-shot commands).
   if (cmd.dodge && ship.dodge.charges > 0) {
-    if (cmd.dodge === 'spin') {
+    if (cmd.dodge === 'dash' && moving) {
+      ship.vx += dirX * f.dashImpulse;
+      ship.vy += dirY * f.dashImpulse;
+      ship.dodge.dashTimer = f.dashDuration;
+      events.push({ type: 'dashDodge', id: ship.id, dirX, dirY });
+    } else {
       ship.spin.timer = f.spinDuration;
       events.push({ type: 'spinDodge', id: ship.id });
-    } else {
-      const side = cmd.dodge === 'right' ? 1 : -1;
-      // Right-hand side of the ship (screen y points down, angles turn clockwise).
-      const rightX = -fwdY;
-      const rightY = fwdX;
-      ship.vx += rightX * side * f.sideDodgeImpulse;
-      ship.vy += rightY * side * f.sideDodgeImpulse;
-      ship.dodge.dashTimer = f.sideDodgeDuration;
-      events.push({ type: 'sideDodge', id: ship.id, side });
     }
     ship.dodge.charges -= 1;
     if (ship.dodge.rechargeTimer <= 0) ship.dodge.rechargeTimer = f.dodgeRecharge;
@@ -94,7 +99,9 @@ export function updateShipMovement(ship, cmd, dt, events) {
   ship.x += ship.vx * dt;
   ship.y += ship.vy * dt;
 
-  ship.fx.thrusting = thrust > 0;
+  ship.fx.thrusting = thrusting;
+  ship.fx.thrustX = thrusting ? dirX : 0;
+  ship.fx.thrustY = thrusting ? dirY : 0;
   ship.fx.braking = cmd.brake;
 }
 

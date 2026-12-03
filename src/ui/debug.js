@@ -5,12 +5,10 @@
 /** @type {Array<{ group: string, params: Array<[key: string, label: string, min: number, max: number, step: number]> }>} */
 const FLIGHT_PARAMS = [
   { group: 'Turning', params: [
-    ['turnRate', 'Max turn speed', 0.5, 8, 0.1],
-    ['turnAccel', 'Turn responsiveness', 2, 60, 1],
+    ['turnRate', 'Turn toward cursor', 1, 30, 0.5],
   ] },
   { group: 'Thrust & speed', params: [
     ['thrustAccel', 'Thrust', 50, 1500, 10],
-    ['reverseFactor', 'Reverse strength', 0, 1, 0.05],
     ['maxSpeed', 'Cruise speed cap', 50, 900, 10],
     ['drag', 'Drift loss (drag)', 0, 3, 0.05],
     ['overSpeedDrag', 'Over-cap pullback', 0, 10, 0.1],
@@ -27,8 +25,8 @@ const FLIGHT_PARAMS = [
     ['brakeDrag', 'Brake strength', 0, 10, 0.1],
   ] },
   { group: 'Dodge', params: [
-    ['sideDodgeImpulse', 'Side dodge power', 0, 1500, 10],
-    ['sideDodgeDuration', 'Side dash time (s)', 0, 0.6, 0.01],
+    ['dashImpulse', 'Dash power', 0, 1500, 10],
+    ['dashDuration', 'Dash time (s)', 0, 0.6, 0.01],
     ['spinDuration', 'Spin time (s)', 0.1, 1.2, 0.01],
     ['spinHitboxScale', 'Spin hitbox x', 0.1, 1, 0.05],
     ['dodgeCharges', 'Charges', 1, 5, 1],

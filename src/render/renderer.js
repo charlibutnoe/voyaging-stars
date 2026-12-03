@@ -49,7 +49,7 @@ export function createRenderer(canvas) {
    */
   function onEvent(e, world) {
     const ship = world.ships.find((s) => s.id === e.id);
-    if (e.type === 'sideDodge' && ship) {
+    if (e.type === 'dashDodge' && ship) {
       ghosts.push({ x: ship.x, y: ship.y, angle: ship.angle, roll: 1, life: 0.25 });
     } else if (e.type === 'bump') {
       shake = Math.min(10, shake + e.strength / 60);
@@ -103,7 +103,8 @@ export function createRenderer(canvas) {
       const y = lerp(ship.prev.y, ship.y, alpha);
       const angle = lerpAngle(ship.prev.angle, ship.angle, alpha);
       emitEngineParticles(ship, x, y, angle);
-      drawShip(ctx, x, y, angle, rollFactor(ship), { thrusting: ship.fx.thrusting, boosting: ship.boost.active });
+      const forwardThrust = ship.fx.thrusting && ship.fx.thrustX * Math.cos(angle) + ship.fx.thrustY * Math.sin(angle) > 0.3;
+      drawShip(ctx, x, y, angle, rollFactor(ship), { thrusting: forwardThrust, boosting: ship.boost.active });
 
       if (debug.showHitbox) {
         ctx.strokeStyle = ship.spin.timer > 0 ? '#ff5cf0' : '#4dfcff';
@@ -205,15 +206,16 @@ export function createRenderer(canvas) {
     if (!ship.fx.thrusting) return;
     const boosting = ship.boost.active;
     const count = boosting ? 3 : 1;
+    // Exhaust comes out opposite to the direction the ship is accelerating.
+    const back = Math.atan2(-ship.fx.thrustY, -ship.fx.thrustX);
     for (let i = 0; i < count; i++) {
-      const spread = (Math.random() - 0.5) * 0.5;
-      const back = angle + Math.PI + spread;
+      const dir = back + (Math.random() - 0.5) * 0.6;
       const sp = boosting ? 260 : 150;
       particles.push({
-        x: x - Math.cos(angle) * 14,
-        y: y - Math.sin(angle) * 14,
-        vx: ship.vx * 0.5 + Math.cos(back) * sp,
-        vy: ship.vy * 0.5 + Math.sin(back) * sp,
+        x: x + Math.cos(back) * 12,
+        y: y + Math.sin(back) * 12,
+        vx: ship.vx * 0.5 + Math.cos(dir) * sp,
+        vy: ship.vy * 0.5 + Math.sin(dir) * sp,
         life: boosting ? 0.3 : 0.18,
         max: boosting ? 0.3 : 0.18,
         size: boosting ? 3 : 2,

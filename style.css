@@ -9,7 +9,7 @@ html, body {
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
-#game { display: block; }
+#game { display: block; cursor: crosshair; }
 
 /* Tuning panel (toggle with the ` key) */
 .debug-panel {

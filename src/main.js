@@ -4,7 +4,7 @@
 import { startLoop } from './core/loop.js';
 import { createEventBus } from './core/events.js';
 import { createWorld, tickWorld } from './sim/world.js';
-import { createKeyboard } from './input/keyboard.js';
+import { createInput } from './input/keyboard.js';
 import { createRenderer } from './render/renderer.js';
 import { createDebugPanel } from './ui/debug.js';
 
@@ -32,7 +32,7 @@ async function main() {
   const debugRoot = /** @type {HTMLElement} */ (document.getElementById('debug'));
   const debug = createDebugPanel(debugRoot, { flight: shipData.flight, defaults, options });
 
-  const keyboard = createKeyboard(keybinds, {
+  const input = createInput(keybinds, canvas, {
     onAction(action) {
       if (action === 'toggleDebug') debug.toggle();
     },
@@ -41,7 +41,7 @@ async function main() {
   startLoop({
     getTimeScale: () => options.timeScale,
     step(dt) {
-      tickWorld(world, { [world.playerId]: keyboard.readCommand() }, dt);
+      tickWorld(world, { [world.playerId]: input.readCommand() }, dt);
     },
     render(alpha) {
       for (const e of world.events) bus.emit(e);

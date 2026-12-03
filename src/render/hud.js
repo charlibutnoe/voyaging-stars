@@ -67,7 +67,7 @@ export function drawHud(ctx, width, height, ship) {
   ctx.fillText('M1 · FLIGHT SANDBOX', 24, 26);
   ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, monospace';
   ctx.fillStyle = 'rgba(160, 180, 210, 0.7)';
-  ctx.fillText('W/S thrust · A/D turn · Shift boost · X brake · Space+A/D side dodge · Space spin · ` tuning panel', 24, 46);
+  ctx.fillText('WASD move · mouse aim · Shift boost · X brake · Space+direction dash · Space spin · ` tuning panel', 24, 46);
   ctx.restore();
 }
 

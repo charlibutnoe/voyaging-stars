@@ -15,11 +15,11 @@ Then open http://localhost:8000.
 ## Controls (M1 flight sandbox)
 | Key | Action |
 |---|---|
-| W / S | Thrust / reverse |
-| A / D | Turn |
+| W / A / S / D | Move up / left / down / right |
+| Mouse | Aim (the ship turns toward the cursor) |
 | Shift | Boost (uses the meter) |
 | X | Brake |
-| Space + A or D | Side dodge (uses a dodge charge) |
+| Space + a direction | Dash dodge that way (uses a dodge charge) |
 | Space | Spin dodge: barrel roll that halves your hitbox for a moment |
 | ` (backtick) | Tuning panel: change flight numbers live, then "Copy values" |
 

@@ -314,3 +314,12 @@ DECIDED [OWNER] (all three accepted) after the no-i-frames decision:
    No time slow for now (feel-test later).
 3. **Low-floor safety net:** the player's hitbox is smaller than the ship's art (standard bullet-hell practice),
    so near-misses feel fair and casual players get hit less, without i-frames.
+
+## Ship turning — REVISED after playtesting M1 [OWNER]
+Playtest verdict: A/D rotation does not feel good in 2D. **New 2D scheme (twin-stick):**
+- **W/A/S/D move the ship up/left/down/right on screen** (with inertia).
+- **The mouse cursor sets the ship's facing**; the ship rotates toward it (per-ship turn rate, tunable).
+- **Space + a direction = dash dodge** in that direction; **Space alone = spin dodge** (hitbox shrink).
+- A/D rotation is **kept as the intended scheme for the future 3D/VR version**, where it fits better.
+Consequences [NOTE]: aiming is now much easier (the mouse aims), so aim-assist matters less in 2D;
+manual-aim units remain viable for everyone. The earlier "Ship turning — DECIDED: Option A" section is superseded for 2D.

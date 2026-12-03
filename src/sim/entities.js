@@ -7,10 +7,8 @@ import { TAU } from '../core/math.js';
  * Flight stats come from ship data (src/data/ships/*.json -> "flight").
  * The ship keeps a reference, so the debug panel can tune them live.
  * @typedef {Object} FlightStats
- * @property {number} turnRate          max turn speed (radians/s)
- * @property {number} turnAccel         how fast turning ramps up/down (radians/s^2)
- * @property {number} thrustAccel       forward acceleration (px/s^2)
- * @property {number} reverseFactor     reverse thrust as a fraction of forward
+ * @property {number} turnRate          how fast the ship rotates toward the cursor (radians/s)
+ * @property {number} thrustAccel       acceleration in the WASD direction (px/s^2)
  * @property {number} maxSpeed          cruise speed cap (px/s)
  * @property {number} drag              passive slowdown (per second, exponential)
  * @property {number} overSpeedDrag     how hard speed above the cap is pulled back
@@ -21,8 +19,8 @@ import { TAU } from '../core/math.js';
  * @property {number} boostRegen        meter regained per second
  * @property {number} boostRegenDelay   seconds after boosting before regen starts
  * @property {number} brakeDrag         extra slowdown while braking
- * @property {number} sideDodgeImpulse  sideways speed added by a side dodge (px/s)
- * @property {number} sideDodgeDuration seconds the dash ignores the speed cap
+ * @property {number} dashImpulse       speed added by a dash dodge in the move direction (px/s)
+ * @property {number} dashDuration      seconds the dash ignores the speed cap
  * @property {number} spinDuration      seconds a spin dodge lasts
  * @property {number} spinHitboxScale   hitbox size multiplier during a spin
  * @property {number} dodgeCharges      max dodge charges
@@ -45,13 +43,13 @@ export function createShip(id, shipData, x, y, angle) {
     name: shipData.name,
     flight,
     x, y, vx: 0, vy: 0,
-    angle, angVel: 0,
+    angle,
     prev: { x, y, angle },
     boost: { meter: flight.boostMax, regenTimer: 0, active: false },
     dodge: { charges: flight.dodgeCharges, rechargeTimer: 0, dashTimer: 0 },
     spin: { timer: 0 },
     // Visual hints for the renderer (the sim does not draw anything).
-    fx: { thrusting: false, braking: false },
+    fx: { thrusting: false, thrustX: 0, thrustY: 0, braking: false },
   };
 }
 
