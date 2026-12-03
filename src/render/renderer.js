@@ -14,6 +14,22 @@ const STAR_LAYERS = [
   { parallax: 0.45, cell: 320, perCell: 2, size: [1.1, 2.1], alpha: 0.9 },
 ];
 
+const RADAR = {
+  ringRadius: 95,
+  range: 3200,
+  colors: { enemy: '#ff4d5e', ally: '#5cff8a', neutral: '#ffd23f' },
+};
+
+/**
+ * @param {import('../sim/entities.js').Ship} ship
+ * @param {import('../sim/entities.js').Ship} viewer
+ * @returns {'enemy' | 'ally' | 'neutral'}
+ */
+function relationOf(ship, viewer) {
+  if (ship.data.relation === 'neutral') return 'neutral';
+  return ship.team === viewer.team ? 'ally' : 'enemy';
+}
+
 // Colours of the damage layers (docs/03-combat-flight.md).
 export const LAYER_COLORS = { barrier: '#4da3ff', shield: '#ffd23f', hull: '#ff4d5e' };
 
@@ -172,6 +188,7 @@ export function createRenderer(canvas) {
 
     drawRings(frameDt);
     drawNumbers(frameDt);
+    if (player.alive) drawRadarRing(world, player, px, py);
     ctx.restore();
 
     if (damageVignette > 0) drawVignette();
@@ -225,6 +242,39 @@ export function createRenderer(canvas) {
       }
       ctx.restore();
     }
+  }
+
+  /**
+   * GoF2-style radar: a dim ring around the player's ship, with a dot on the ring
+   * pointing toward every contact. Red = enemy, green = ally, yellow = neutral.
+   * Closer contacts get bigger, brighter dots; contacts inside the ring get none.
+   * @param {import('../sim/world.js').World} world
+   * @param {import('../sim/entities.js').Ship} player
+   * @param {number} px @param {number} py
+   */
+  function drawRadarRing(world, player, px, py) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(220, 235, 255, 0.13)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(px, py, RADAR.ringRadius, 0, TAU);
+    ctx.stroke();
+
+    for (const s of world.ships) {
+      if (!s.alive || s.id === player.id) continue;
+      const dx = s.x - px;
+      const dy = s.y - py;
+      const dist = Math.hypot(dx, dy);
+      if (dist < RADAR.ringRadius || dist > RADAR.range) continue;
+      const a = Math.atan2(dy, dx);
+      const near = 1 - (dist - RADAR.ringRadius) / (RADAR.range - RADAR.ringRadius); // 1 near .. 0 far
+      ctx.globalAlpha = 0.35 + near * 0.65;
+      ctx.fillStyle = RADAR.colors[relationOf(s, player)];
+      ctx.beginPath();
+      ctx.arc(px + Math.cos(a) * RADAR.ringRadius, py + Math.sin(a) * RADAR.ringRadius, 2 + near * 2.5, 0, TAU);
+      ctx.fill();
+    }
+    ctx.restore();
   }
 
   /**

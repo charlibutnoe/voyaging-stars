@@ -76,3 +76,4 @@ enemy design, then architecture (data schemas, engine-agnostic sim) and the buil
   projectiles with swept hits and pierce, barrier/shield/hull layers with shield regen, Raiders (hit-and-run AI),
   respawning target dummies, player respawn, hit flashes, damage numbers, enemy bars, screen shake, synthesized sound (N toggles),
   debug: spawn Raiders, god mode. 25 tests passing.
+- M2 playtest fixes: radar ring (red/green/yellow contacts), aggressive Raiders that stay close.

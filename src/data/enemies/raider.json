@@ -5,15 +5,15 @@
   "team": "enemy",
   "flight": {
     "turnRate": 5,
-    "thrustAccel": 520,
-    "maxSpeed": 290,
+    "thrustAccel": 600,
+    "maxSpeed": 350,
     "drag": 0.4,
     "overSpeedDrag": 3,
-    "boostSpeedMult": 1.4,
+    "boostSpeedMult": 1.35,
     "boostAccelMult": 1.5,
-    "boostMax": 60,
+    "boostMax": 100,
     "boostDrain": 30,
-    "boostRegen": 20,
+    "boostRegen": 30,
     "boostRegenDelay": 1,
     "brakeDrag": 2,
     "dashImpulse": 400,
@@ -48,10 +48,12 @@
   },
   "ai": {
     "type": "raider",
-    "engageRange": 480,
-    "burstShots": 3,
-    "burstCooldown": 0.9,
-    "breakOffTime": 1.4,
-    "aimJitter": 0.08
+    "leashRange": 650,
+    "orbitRange": 240,
+    "passOffset": 110,
+    "burstShots": 4,
+    "burstCooldown": 0.7,
+    "aimJitter": 0.06,
+    "switchSideChance": 0.004
   }
 }

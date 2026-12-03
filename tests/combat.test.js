@@ -157,3 +157,22 @@ test('combat is deterministic: same seed + same inputs = same outcome', () => {
   };
   assert.deepEqual(script(makeWorld()), script(makeWorld()));
 });
+
+test('Raiders stay close to the player and keep attacking (M2 playtest fix)', () => {
+  const w = makeWorld();
+  const r = w.spawnShip('raider', 900, 0, 'enemy');
+  const p = getPlayer(w);
+  let farTicks = 0;
+  let total = 0;
+  // Player flies in a slow circle so the Raider has to chase.
+  for (let i = 0; i < 60 * 20; i++) {
+    tickWorld(w, { player: cmd({ moveX: Math.cos(i / 120), moveY: Math.sin(i / 120) }) }, DT);
+    if (i > 60 * 3) {
+      total++;
+      if (Math.hypot(r.x - p.x, r.y - p.y) > 900) farTicks++;
+    }
+  }
+  assert.ok(farTicks / total < 0.05, `raider was far away ${Math.round((100 * farTicks) / total)}% of the time`);
+  const shots = w.events.filter((e) => e.type === 'shot' && e.id === r.id).length;
+  assert.ok(shots >= 40, `expected steady bursts over 20 s, got ${shots} shots`);
+});

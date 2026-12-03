@@ -31,5 +31,6 @@
     "shieldRegenDelay": 2.5,
     "shieldRegenRate": 60
   },
-  "respawn": 4
+  "respawn": 4,
+  "relation": "neutral"
 }

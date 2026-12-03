@@ -10,7 +10,7 @@ const DUMMY_SPOTS = [
   { x: 0, y: -420 },
 ];
 const RAIDER_GROUP = 3;
-const RAIDER_DELAY = 5;
+const RAIDER_DELAY = 4;
 const PLAYER_RESPAWN = 2.5;
 
 /** @param {import('./world.js').World} world */
@@ -81,7 +81,7 @@ export function spawnRaiderGroup(world, count) {
   const base = world.rng.range(0, TAU);
   for (let i = 0; i < count; i++) {
     const a = base + (i - (count - 1) / 2) * 0.35;
-    const ship = world.spawnShip('raider', cx + Math.cos(a) * 950, cy + Math.sin(a) * 950, 'enemy');
+    const ship = world.spawnShip('raider', cx + Math.cos(a) * 750, cy + Math.sin(a) * 750, 'enemy');
     ship.angle = a + Math.PI;
     ship.prev.angle = ship.angle;
   }

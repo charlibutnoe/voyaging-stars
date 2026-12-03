@@ -323,3 +323,12 @@ Playtest verdict: A/D rotation does not feel good in 2D. **New 2D scheme (twin-s
 - A/D rotation is **kept as the intended scheme for the future 3D/VR version**, where it fits better.
 Consequences [NOTE]: aiming is now much easier (the mouse aims), so aim-assist matters less in 2D;
 manual-aim units remain viable for everyone. The earlier "Ship turning — DECIDED: Option A" section is superseded for 2D.
+
+## M2 playtest feedback [OWNER] and fixes
+1. Enemies were often out of view with no way to find them -> **GoF2-style radar ring**: a dim white circle around
+   the player's ship with a dot on the ring toward each contact. **Red = enemy, green = ally, yellow = neutral.**
+   Closer contacts show bigger, brighter dots.
+2. Raiders ran off screen -> Raiders now **stay within ~650 px**, make passes beside the player, circle at close
+   range, and fire bursts continuously. They are slightly faster than the player's cruise speed but slower than
+   boost, so escaping takes a deliberate boost.
+3. Combat still feels rough; the owner has a more fun reference prototype built in Google AI Studio (to be shared as code).

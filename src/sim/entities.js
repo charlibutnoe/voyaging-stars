@@ -68,6 +68,7 @@ import { TAU } from '../core/math.js';
  * @property {PrimaryWeapon} [primary]
  * @property {Record<string, any>} [ai]
  * @property {number} [respawn]
+ * @property {'neutral'} [relation]  overrides the team colour on radar (e.g. target dummies)
  */
 
 const DEFAULT_COMBAT = { hull: 100, shield: 0, shieldRegenDelay: 3, shieldRegenRate: 0 };
