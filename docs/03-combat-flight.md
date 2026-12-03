@@ -301,6 +301,8 @@ Not every boss has parts: capital bosses (parts) vs ace/flagship bosses (ship-si
 
 ## Movement toolkit (minimum) — Round 1
 DECIDED [OWNER]: **no invulnerability frames.** Dodges only move you out of the way.
+Clarified [OWNER, M4]: abilities may still grant brief invulnerability when their design says so
+(e.g. Keith's Breakaway Run 0.5 s, Survivor 1.5 s); the rule is about dodges.
 Proposed toolkit (keys from earlier): Boost (hold Shift, meter), Brake (hold Ctrl, free),
 Side dodge (Space + A/D, lateral dash), Spin dodge (Space alone). Side dodge and spin share 2 charges,
 ~3 s recharge each; charges are a per-ship stat.

@@ -121,9 +121,8 @@ enemy design, then architecture (data schemas, engine-agnostic sim) and the buil
     ends with a 13-slug broadside in a forward cone. Energy: 0.05 per damage dealt + skill + graze/perfect dodge.
   - **Survivor** (passive) — once per 60 s a killing blow leaves 1 hull and 1.5 s of safety.
   - HUD: ability bar (E / forte pips / Q) at the bottom; debug button "Fill ULT + forte". 73 tests passing.
-  - [NOTE] for the owner: Breakaway Run (0.5 s) and Survivor (1.5 s) include brief invulnerability, as written in
-    the approved Keith kit. That is ability-granted, not dodge i-frames (dodges still have none). Set
-    `"invulnerable"` to 0 in `keith.json` if you want none at all.
+  - DECIDED [OWNER]: **keep** the brief invulnerability in Breakaway Run (0.5 s) and Survivor (1.5 s). It is
+    ability-granted; dodges still have no i-frames.
 
 ## NEXT UP (handoff for a fresh session)
 Reference: the owner's fun AI Studio prototype "Halcyon Drift" is in `halcyon-drift-nov-30-2026-9-14-06-pm/`

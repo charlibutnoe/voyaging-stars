@@ -101,6 +101,7 @@ Built as designed, numbers in `src/data/ships/keith.json -> kit`. Choices made w
 - Breakaway Run's "kinetic rounds along the path" = twin slugs fired ahead during the 0.5 s dash.
 - Ultimate cost 125 = the ULT bar's size. Energy also comes from damage dealt (0.05 per point).
 - The brief invulnerability in Breakaway Run and Survivor was kept (ability-granted; dodges still have none).
+  DECIDED [OWNER]: keep it.
 
 ## Implementation note (M2) [NOTE, provisional]
 "Hold left click" can't mean both auto-fire and charge. Built as: **hold left click = auto-fire the 4-step chain**,
