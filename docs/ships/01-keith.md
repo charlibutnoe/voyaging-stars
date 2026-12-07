@@ -1,35 +1,37 @@
-# Example Ship 01 — Keith T. Maxwell (APPROVED by owner, AI-designed)
+# Example Ship 01 — Keith T. Maxwell (Owner_Designing)
 
-Status: **proposal**. Designed by AI while the owner rests; owner edits or rejects freely.
-Method: inspired by Wuthering Waves (kit structure) and Galaxy on Fire 2 (ship fantasy, secondary weapons).
-All numbers are placeholders for feel-testing, not balance.
+Status: owner is stepping in to manually design Keith's kit
+Method: inspired by Wuthering Waves (kit structure) and Galaxy on Fire 2 (ship fantasy, secondary weapons, world building).
+All numbers are placeholders for feel-testing, not balanced. 
 
 ## Identity
-- **Pilot:** Keith T. Maxwell, the protagonist. Golden Age ace, displaced in time.
+- **Pilot:** Keith T. Maxwell, the protagonist. Golden Age ace, displaced in time and space.
 - **Ship (placeholder name): "Betty"**, a Golden Age prototype fighter. Old-world hardware,
   analog systems, no fancy modern tech. Scarred, patched, reliable.
 - **Rarity / acquisition:** free protagonist unit (like the HSR Trailblazer / WuWa Rover).
-- **Path:** Destruction (generalist damage dealer; fits any team).
+- **Path:** Destruction (generalist damage dealer; fits any team). #"destruction" is placeholder name 
 - **Element (placeholder):** Physical/kinetic slugs, matching the owner's "Physical" idea and the
   Bible's "analog / old-world" Keith. To be revisited when elements are designed.
-- **Fantasy:** "I'm the best dogfighter alive, flying a relic." Rewards flying well, not gear.
-- **Unique hook:** gets stronger by **dodging close to enemy fire** (near-miss / graze), so his kit
-  directly rewards the skill the owner cares about most.
+- **Fantasy:** "the man the myth the legend, known to little in this world but will soon make a name for himself"
+- **Unique hook:** skills. the gear is plain at the beginning but the mc makes it wok anyways, also, the early enmies are weak..
+- **Betty's Traits**: agile, high maneuverability but low armor plating, also it's got low equipment slots, although how equipments work in this game is still yet to be decided as of now. Betty is good at mining, mundane at fighting. Betty will have low cargo. 
+- **side notes**: mining will be a pretty important part of this game at least in early game, we want it to be fun until it's not (after players have done it a lot), by which point progression will kick in and players will no longer have to manually mine to balance the grindiness. 
+- 
 
 ## Handling (shared baseline, relative)
-Speed: medium. Turn rate: medium-high. Boost: standard. Dodge charges: 2.
+Speed: medium. Turn rate: medium-high. Boost: medium-low. Dodge charges: 1.
 Free unit = **manual aim** (owner rule), with only light lock-on assist on the primary.
 
 ## Kit
 
-### Primary — left click: "Relic Autocannon" (WuWa Basic Attack chain)
+### Primary — left click: "Mechanical Autocannon" 
 - Tap/hold to fire a **4-step chain**: steps 1-3 are twin kinetic slugs; step 4 is a single heavy
   slug with knockback.
 - **Charged shot (hold ~0.8 s, release):** "Rail Lance", a fast piercing slug in a straight line.
-  High damage, rewards lining up a shot. (WuWa Heavy Attack equivalent.)
-
+  High damage, rewards lining up a shot. (WuWa Heavy Attack equivalent.) can pierce through enemies; have decent attack width  
+  (not just a thin straight line) 
 ### Skill — E: "Old Guard Salvo" (GoF2 secondary-weapon style)
-- Launches **4 micro-missiles** with light homing toward the target in front.
+- Launches **2 edo-missiles** with light homing toward the target in front. (edo is a standard secondary weapon in gof2)
 - Cooldown ~8 s. Generates Forte and ultimate energy.
 
 ### Forte bar: "Ace Rhythm" (5 pips)
@@ -44,14 +46,14 @@ Release when full: **press E** instead of the normal skill to perform **"Breakaw
 - Movement + damage in one move: a dogfighting maneuver, fitting the "total flight control" goal.
 
 ### Ultimate — Q: "Analog Override" (transformation type)
-- Energy cost: 125 (from hits, skills, near-misses).
+- Energy cost: 125 (from hits, skills, perfect dodges).
 - Keith overrides his ship's safety limits using his legacy neural sync (Bible: "analog / old-world").
 - **10 s state:** turn rate +50%, primary becomes a quad autocannon, dodge charges refill instantly,
   Ace Rhythm fills 2x faster.
 - On expiry: a final **all-hardpoint broadside** (big burst in a forward cone).
 
 ### Inherent passive: "Survivor" (a nod to the Mission 66 HP-lock)
-- Once every 60 s, damage that would destroy Betty leaves it at 1 hull, with 1.5 s invulnerability.
+- Once every 600 s, damage that would destroy Betty leaves it at 1 hull, with 1.5 s invulnerability.
 
 ## When not player-controlled (AI behavior)
 - Keeps medium range from the nearest threat, circle-strafes, uses E on cooldown.
